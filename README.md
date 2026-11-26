@@ -38,6 +38,17 @@ samery-audio compare "original.m4a" "converted.flac" --timeout 600
 python -m samery_audio inspect "song.flac" --json
 ```
 
+To check an archived file against a previously recorded PCM digest:
+
+```sh
+samery-audio verify "archived.flac" --expect-pcm-sha256 "$PCM_SHA256" --json
+```
+
+Set `PCM_SHA256` to the 64-character `pcm_sha256` value from a trusted earlier
+`verify --json` report. The digest covers decoded samples. Use `compare` if you
+also need to check sample rate, bit depth and channel layout against a source file.
+A digest mismatch returns exit code 2 and the error code `pcm_digest_mismatch`.
+
 If FFmpeg is installed outside PATH, provide its executable paths directly:
 
 ```sh
@@ -98,6 +109,9 @@ report = compare(
 )
 ```
 
+The CLI digest check is also available as
+`verify("archived.flac", expected_pcm_sha256=recorded_digest)`.
+
 `timeout` must be finite and positive. It applies **separately to each subprocess**, not to the entire operation. `verify` invokes one probe and one decoder; `compare` invokes two of each. Total runtime can therefore approach twice or four times this value, respectively. The API is synchronous; in an async application, run it in a worker thread rather than blocking the event loop.
 
 `AudioInfo`, `Verification` and `Comparison` are immutable dataclasses. `Verification` contains `audio` (an `AudioInfo`) and `pcm_sha256`. `Comparison.differences` can contain `sample_rate`, `channels`, `bit_depth`, `channel_layout` and `decoded_pcm`. All hashes describe signed 32-bit little-endian decoded PCM, not the original file bytes.
@@ -132,6 +146,8 @@ All expected file, subprocess and verification failures raise `VerificationError
 | `empty_audio` | No samples were decoded; a header alone cannot pass comparison |
 | `input_changed` | Stop modifying the inputs and retry |
 | `invalid_timeout`, `invalid_digest` | Correct the timeout or check the FFmpeg installation |
+| `invalid_expected_digest` | Supply exactly 64 hexadecimal characters from an earlier PCM report |
+| `pcm_digest_mismatch` | Verify the expected digest and check whether the audio samples have changed |
 
 Example JSON error:
 

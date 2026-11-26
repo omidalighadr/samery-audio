@@ -254,13 +254,23 @@ def verify(
     ffmpeg: str = "ffmpeg",
     ffprobe: str = "ffprobe",
     timeout: float = 300,
+    expected_pcm_sha256: str | None = None,
 ) -> Verification:
     """Decode one supported, nonempty audio stream without a reference file.
 
-    This checks decodability, not provenance or completeness against a manifest.
+    When supplied, expected_pcm_sha256 must match the decoded PCM digest.
+    This checks decodability and optionally sample integrity. It cannot establish provenance.
     The timeout applies separately to the probe and decoder subprocesses.
     """
     _validate_timeout(timeout)
+    if expected_pcm_sha256 is not None and (
+        not isinstance(expected_pcm_sha256, str)
+        or re.fullmatch(r"[0-9a-fA-F]{64}", expected_pcm_sha256) is None
+    ):
+        raise VerificationError(
+            "The expected PCM SHA-256 must contain exactly 64 hexadecimal characters.",
+            code="invalid_expected_digest",
+        )
     path = _local_file(path)
     initial = _fingerprint(path)
     audio = probe(path, ffprobe=ffprobe, timeout=timeout)
@@ -269,6 +279,11 @@ def verify(
         raise VerificationError(
             "An input changed during verification; retry with stable files.",
             code="input_changed",
+        )
+    if expected_pcm_sha256 is not None and digest != expected_pcm_sha256.lower():
+        raise VerificationError(
+            "The decoded PCM does not match the expected SHA-256.",
+            code="pcm_digest_mismatch",
         )
     return Verification(audio, digest)
 

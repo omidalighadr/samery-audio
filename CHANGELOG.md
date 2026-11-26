@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Verify an archived file against a previously recorded PCM SHA-256 through
+  `verify(expected_pcm_sha256=...)` or the CLI's `--expect-pcm-sha256` option.
+- Report malformed expected digests and sample mismatches with distinct error codes.
+
 ## 0.2.1
 
 - Allow custom FFprobe executables in all CLI commands through `--ffprobe`.

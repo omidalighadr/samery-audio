@@ -110,6 +110,24 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertIn("PASS:", output.getvalue())
         self.assertIn("PCM SHA-256:", output.getvalue())
 
+    def test_verify_recorded_digest_accepts_lossless_copy_and_rejects_changed_samples(self):
+        source = self.wav()
+        expected = pcm_verify.verify(source).pcm_sha256
+        flac = self.convert(source, "archived.flac", "-c:a", "flac")
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            code = cli_main(
+                ["verify", str(flac), "--expect-pcm-sha256", expected.upper(), "--json"]
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(output.getvalue())["pcm_sha256"], expected)
+
+        changed = self.wav(name="changed.wav", changed=True)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            code = cli_main(["verify", str(changed), "--expect-pcm-sha256", expected, "--json"])
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(output.getvalue())["code"], "pcm_digest_mismatch")
+        self.assertNotIn(expected, output.getvalue())
+
     def test_verify_cli_errors_are_structured(self):
         damaged = self.root / "damaged.wav"
         damaged.write_bytes(self.wav().read_bytes()[:-3])
@@ -604,6 +622,14 @@ class ProcessErrorTests(unittest.TestCase):
                     with self.assertRaises(pcm_verify.VerificationError) as error:
                         function(*args, timeout=timeout)
                     self.assertEqual(error.exception.code, "invalid_timeout")
+
+    def test_invalid_expected_pcm_digest_is_rejected_before_file_access(self):
+        for digest in ("", "bad", "g" * 64, "a" * 65):
+            with self.subTest(digest=digest), patch.object(pcm_verify, "_local_file") as local_file:
+                with self.assertRaises(pcm_verify.VerificationError) as error:
+                    pcm_verify.verify("missing.wav", expected_pcm_sha256=digest)
+                self.assertEqual(error.exception.code, "invalid_expected_digest")
+                local_file.assert_not_called()
 
     def test_version_command(self):
         from samery_audio import __version__

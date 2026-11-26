@@ -26,6 +26,11 @@ def main(argv: list[str] | None = None) -> int:
     inspect.add_argument("source", type=Path)
     verification = commands.add_parser("verify", help="Fully decode one file without a reference")
     verification.add_argument("source", type=Path)
+    verification.add_argument(
+        "--expect-pcm-sha256",
+        metavar="HEX",
+        help="Require the decoded PCM SHA-256 to match a recorded digest",
+    )
     comparison = commands.add_parser("compare", help="Compare decoded PCM and format properties")
     comparison.add_argument("source", type=Path)
     comparison.add_argument("candidate", type=Path)
@@ -53,7 +58,11 @@ def main(argv: list[str] | None = None) -> int:
             code = 0
         elif args.command == "verify":
             result = verify(
-                args.source, ffmpeg=args.ffmpeg, ffprobe=args.ffprobe, timeout=args.timeout
+                args.source,
+                ffmpeg=args.ffmpeg,
+                ffprobe=args.ffprobe,
+                timeout=args.timeout,
+                expected_pcm_sha256=args.expect_pcm_sha256,
             )
             code = 0
         else:
