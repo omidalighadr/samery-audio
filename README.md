@@ -76,6 +76,8 @@ Choose a command based on the question you need answered:
 | 1 | Both inputs were decoded, but their samples or format properties differ |
 | 2 | Verification failed, or command arguments were invalid |
 
+Use `compare --verbose` to see both stream formats and PCM checksums in the text report.
+
 `--json` prints successful reports and verification errors to stdout. Human-readable verification errors go to stderr. Argument-parsing errors use argparse's ordinary stderr output.
 
 ## Python API
