@@ -327,6 +327,26 @@ class PCMIntegrationTests(unittest.TestCase):
             with self.assertRaises(pcm_verify.VerificationError):
                 pcm_verify.compare(source, source)
 
+    @unittest.skipIf(os.name == "nt", "Windows reports creation time in st_ctime")
+    def test_in_place_edit_remains_detectable_after_mtime_is_restored(self):
+        source = self.wav()
+        original = source.stat()
+
+        def modify(*args, **kwargs):
+            with source.open("r+b") as output:
+                output.seek(-1, os.SEEK_END)
+                previous = output.read(1)
+                output.seek(-1, os.SEEK_END)
+                output.write(bytes([previous[0] ^ 1]))
+            os.utime(source, ns=(original.st_atime_ns, original.st_mtime_ns))
+            return "0" * 64
+
+        with patch.object(pcm_verify, "pcm_sha256", side_effect=modify):
+            with self.assertRaises(pcm_verify.VerificationError) as error:
+                pcm_verify.verify(source)
+        self.assertEqual(error.exception.code, "input_changed")
+        self.assertEqual(source.stat().st_mtime_ns, original.st_mtime_ns)
+
     def test_empty_wav_cannot_pass_verification(self):
         path = self.root / "empty.wav"
         with wave.open(str(path), "wb") as output:

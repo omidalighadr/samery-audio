@@ -240,7 +240,7 @@ def pcm_sha256(path: str | Path, *, ffmpeg: str = "ffmpeg", timeout: float = 300
     return digest
 
 
-def _fingerprint(path: Path) -> tuple[int, int, int, int]:
+def _fingerprint(path: Path) -> tuple[int, int, int, int, int]:
     try:
         info = path.stat()
     except OSError as exc:
@@ -248,7 +248,7 @@ def _fingerprint(path: Path) -> tuple[int, int, int, int]:
             "An input became inaccessible during verification. Retry with stable files.",
             code="file_access_error",
         ) from exc
-    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def verify(
