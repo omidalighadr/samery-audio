@@ -167,7 +167,10 @@ def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -
             raise ValueError("Invalid codec name")
         rate = int(stream["sample_rate"])
         channels = int(stream["channels"])
-        bits = int(stream.get("bits_per_raw_sample") or stream.get("bits_per_sample") or 0)
+        raw_bits = stream.get("bits_per_raw_sample")
+        if raw_bits in (None, "", "N/A", 0, "0"):
+            raw_bits = stream.get("bits_per_sample") or 0
+        bits = int(raw_bits)
         layout = stream.get("channel_layout") or ({1: "mono", 2: "stereo"}.get(channels, "unknown"))
         if not isinstance(layout, str):
             raise ValueError("Invalid channel layout")

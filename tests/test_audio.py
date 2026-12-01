@@ -574,6 +574,20 @@ class ProcessErrorTests(unittest.TestCase):
                         pcm_verify.probe(source.name)
                     self.assertEqual(error.exception.code, "invalid_metadata")
 
+    def test_probe_uses_declared_bits_when_raw_sample_depth_is_unavailable(self):
+        stream = {
+            "codec_name": "pcm_s24le",
+            "sample_rate": "48000",
+            "channels": 2,
+            "bits_per_sample": 24,
+        }
+        with tempfile.NamedTemporaryFile() as source:
+            for raw_bits, expected in ((None, 24), ("N/A", 24), ("0", 24), ("16", 16)):
+                with self.subTest(raw_bits=raw_bits):
+                    metadata = {"streams": [dict(stream, bits_per_raw_sample=raw_bits)]}
+                    with patch.object(pcm_verify, "_run", return_value=json.dumps(metadata)):
+                        self.assertEqual(pcm_verify.probe(source.name).bit_depth, expected)
+
     def test_multichannel_without_layout_is_rejected(self):
         metadata = {
             "streams": [
