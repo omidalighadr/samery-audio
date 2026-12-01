@@ -258,10 +258,11 @@ def verify(
     ffprobe: str = "ffprobe",
     timeout: float = 300,
     expected_pcm_sha256: str | None = None,
+    expected_sample_rate: int | None = None,
 ) -> Verification:
     """Decode one supported, nonempty audio stream without a reference file.
 
-    When supplied, expected_pcm_sha256 must match the decoded PCM digest.
+    When supplied, expected_pcm_sha256 and expected_sample_rate must match the file.
     This checks decodability and optionally sample integrity. It cannot establish provenance.
     The timeout applies separately to the probe and decoder subprocesses.
     """
@@ -274,9 +275,21 @@ def verify(
             "The expected PCM SHA-256 must contain exactly 64 hexadecimal characters.",
             code="invalid_expected_digest",
         )
+    if expected_sample_rate is not None and (
+        type(expected_sample_rate) is not int or expected_sample_rate <= 0
+    ):
+        raise VerificationError(
+            "The expected sample rate must be a positive integer in Hz.",
+            code="invalid_expected_sample_rate",
+        )
     path = _local_file(path)
     initial = _fingerprint(path)
     audio = probe(path, ffprobe=ffprobe, timeout=timeout)
+    if expected_sample_rate is not None and audio.sample_rate != expected_sample_rate:
+        raise VerificationError(
+            f"Sample rate is {audio.sample_rate} Hz; expected {expected_sample_rate} Hz.",
+            code="sample_rate_mismatch",
+        )
     digest = pcm_sha256(path, ffmpeg=ffmpeg, timeout=timeout)
     if initial != _fingerprint(path):
         raise VerificationError(

@@ -31,6 +31,12 @@ def main(argv: list[str] | None = None) -> int:
         metavar="HEX",
         help="Require the decoded PCM SHA-256 to match a recorded digest",
     )
+    verification.add_argument(
+        "--expect-sample-rate",
+        type=int,
+        metavar="HZ",
+        help="Require a particular sample rate in Hz",
+    )
     comparison = commands.add_parser("compare", help="Compare decoded PCM and format properties")
     comparison.add_argument("source", type=Path)
     comparison.add_argument("candidate", type=Path)
@@ -63,6 +69,7 @@ def main(argv: list[str] | None = None) -> int:
                 ffprobe=args.ffprobe,
                 timeout=args.timeout,
                 expected_pcm_sha256=args.expect_pcm_sha256,
+                expected_sample_rate=args.expect_sample_rate,
             )
             code = 0
         else:

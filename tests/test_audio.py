@@ -103,6 +103,14 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertEqual(report["audio"]["codec"], "pcm_s16le")
         self.assertEqual(report["pcm_sha256"], pcm_verify.verify(source).pcm_sha256)
 
+    def test_verify_cli_expected_sample_rate(self):
+        source = self.wav(rate=44100)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            code = cli_main(["verify", str(source), "--expect-sample-rate", "48000", "--json"])
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(output.getvalue())["code"], "sample_rate_mismatch")
+        self.assertEqual(pcm_verify.verify(source, expected_sample_rate=44100).audio.sample_rate, 44100)
+
     def test_verify_cli_human_report(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             code = cli_main(["verify", str(self.wav())])

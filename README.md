@@ -48,6 +48,8 @@ Set `PCM_SHA256` to the 64-character `pcm_sha256` value from a trusted earlier
 `verify --json` report. The digest covers decoded samples. Use `compare` if you
 also need to check sample rate, bit depth and channel layout against a source file.
 A digest mismatch returns exit code 2 and the error code `pcm_digest_mismatch`.
+To check the sample rate too, add `--expect-sample-rate 44100` or pass
+`expected_sample_rate=44100` in Python. A mismatch reports `sample_rate_mismatch`.
 
 If FFmpeg is installed outside PATH, provide its executable paths directly:
 
