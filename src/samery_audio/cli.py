@@ -42,7 +42,9 @@ def main(argv: list[str] | None = None) -> int:
     comparison = commands.add_parser("compare", help="Compare decoded PCM and format properties")
     comparison.add_argument("source", type=Path)
     comparison.add_argument("candidate", type=Path)
-    comparison.add_argument("--verbose", action="store_true", help="Show both PCM checksums and stream formats")
+    comparison.add_argument(
+        "--verbose", action="store_true", help="Show both PCM checksums and stream formats"
+    )
     for command in (inspect, verification, comparison):
         command.add_argument("--json", action="store_true", help="Print a JSON report")
         command.add_argument("--timeout", type=float, default=300, help="Seconds per subprocess")
@@ -122,6 +124,8 @@ def main(argv: list[str] | None = None) -> int:
                 ("Source", result.source, result.source_sha256),
                 ("Candidate", result.candidate, result.candidate_sha256),
             ):
-                print(f"{label}: {info.sample_rate} Hz · {info.bit_depth}-bit · {info.channel_layout}")
+                print(
+                    f"{label}: {info.sample_rate} Hz · {info.bit_depth}-bit · {info.channel_layout}"
+                )
                 print(f"{label} PCM SHA-256: {digest}")
     return code
