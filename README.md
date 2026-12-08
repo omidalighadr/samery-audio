@@ -93,6 +93,13 @@ The CLI returns code 2 with the specific mismatch, such as
 `channel_count_mismatch` or `bit_depth_mismatch`. The library exposes the same
 checks through `expected_channels` and `expected_bit_depth` on `verify()`.
 
+### Check an export before deleting its source
+
+Run `compare` while the source and export are both available. Keep the two
+files stable while the decoder is running. Use the JSON result to record the
+matching stream properties and decoded PCM digest for future reference.
+A changed tag or container name can coexist with matching decoded samples.
+
 ## Python API
 
 ```python
