@@ -111,6 +111,21 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue())["code"], "sample_rate_mismatch")
         self.assertEqual(pcm_verify.verify(source, expected_sample_rate=44100).audio.sample_rate, 44100)
 
+    def test_verify_checks_channels_and_bit_depth_through_cli(self):
+        fixture = str(self.wav(bits=16, channels=1))
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = cli_main(["verify", fixture, "--expect-channels", "1", "--expect-bit-depth", "16", "--json"])
+        self.assertEqual(code, 0)
+        for flag, value, code in (
+            ("--expect-channels", "2", "channel_count_mismatch"),
+            ("--expect-bit-depth", "24", "bit_depth_mismatch"),
+            ("--expect-bit-depth", "8", "invalid_expected_bit_depth"),
+        ):
+            with self.subTest(flag=flag, value=value), contextlib.redirect_stdout(io.StringIO()) as output:
+                status = cli_main(["verify", fixture, flag, value, "--json"])
+                self.assertEqual(status, 2)
+                self.assertEqual(json.loads(output.getvalue())["code"], code)
+
     def test_verify_cli_human_report(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             code = cli_main(["verify", str(self.wav())])
