@@ -80,6 +80,19 @@ Use `compare --verbose` to see both stream formats and PCM checksums in the text
 
 `--json` prints successful reports and verification errors to stdout. Human-readable verification errors go to stderr. Argument-parsing errors use argparse's ordinary stderr output.
 
+### Check format properties on one file
+
+The current source on `main` can verify an expected sample rate, channel count
+and bit depth together:
+
+```sh
+samery-audio verify export.flac --expect-sample-rate 48000 --expect-channels 2 --expect-bit-depth 24 --json
+```
+
+The CLI returns code 2 with the specific mismatch, such as
+`channel_count_mismatch` or `bit_depth_mismatch`. The library exposes the same
+checks through `expected_channels` and `expected_bit_depth` on `verify()`.
+
 ## Python API
 
 ```python
