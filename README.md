@@ -122,6 +122,13 @@ as volume normalization, clipping, fading, trimming, or a lossy conversion
 in the export workflow. The comparison reports differences in the resulting
 audio and format properties.
 
+### Use distinct exit codes in a batch check
+
+After a comparison, exit 0 means the audio matches, exit 1 means a successful
+comparison found differences, and exit 2 means verification could not complete.
+Track failures separately from mismatches in a batch report. For example, a
+missing decoder needs a different follow-up from a changed channel layout.
+
 ## Python API
 
 ```python
