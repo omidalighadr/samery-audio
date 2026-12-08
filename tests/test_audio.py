@@ -681,6 +681,11 @@ class ProcessErrorTests(unittest.TestCase):
                         function(*args, timeout=timeout)
                     self.assertEqual(error.exception.code, "invalid_timeout")
 
+    def test_expected_channels_rejects_invalid_values_before_file_access(self):
+        with self.assertRaises(pcm_verify.VerificationError) as error:
+            pcm_verify.verify("absent.wav", expected_channels=0)
+        self.assertEqual(error.exception.code, "invalid_expected_channels")
+
     def test_invalid_expected_pcm_digest_is_rejected_before_file_access(self):
         for digest in ("", "bad", "g" * 64, "a" * 65):
             with self.subTest(digest=digest), patch.object(pcm_verify, "_local_file") as local_file:

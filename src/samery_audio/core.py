@@ -260,10 +260,12 @@ def verify(
     timeout: float = 300,
     expected_pcm_sha256: str | None = None,
     expected_sample_rate: int | None = None,
+    expected_channels: int | None = None,
 ) -> Verification:
     """Decode one supported, nonempty audio stream without a reference file.
 
     When supplied, expected_pcm_sha256 and expected_sample_rate must match the file.
+    An expected channel count can also be supplied.
     This checks decodability and optionally sample integrity. It cannot establish provenance.
     The timeout applies separately to the probe and decoder subprocesses.
     """
@@ -283,6 +285,13 @@ def verify(
             "The expected sample rate must be a positive integer in Hz.",
             code="invalid_expected_sample_rate",
         )
+    if expected_channels is not None and (
+        type(expected_channels) is not int or expected_channels <= 0
+    ):
+        raise VerificationError(
+            "The expected channel count must be a positive integer.",
+            code="invalid_expected_channels",
+        )
     path = _local_file(path)
     initial = _fingerprint(path)
     audio = probe(path, ffprobe=ffprobe, timeout=timeout)
@@ -290,6 +299,11 @@ def verify(
         raise VerificationError(
             f"Sample rate is {audio.sample_rate} Hz; expected {expected_sample_rate} Hz.",
             code="sample_rate_mismatch",
+        )
+    if expected_channels is not None and audio.channels != expected_channels:
+        raise VerificationError(
+            f"Audio has {audio.channels} channel(s); expected {expected_channels}.",
+            code="channel_count_mismatch",
         )
     digest = pcm_sha256(path, ffmpeg=ffmpeg, timeout=timeout)
     if initial != _fingerprint(path):

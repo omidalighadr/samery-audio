@@ -37,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
         metavar="HZ",
         help="Require a particular sample rate in Hz",
     )
+    verification.add_argument("--expect-channels", type=int, help="Require a channel count")
     comparison = commands.add_parser("compare", help="Compare decoded PCM and format properties")
     comparison.add_argument("source", type=Path)
     comparison.add_argument("candidate", type=Path)
@@ -71,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
                 timeout=args.timeout,
                 expected_pcm_sha256=args.expect_pcm_sha256,
                 expected_sample_rate=args.expect_sample_rate,
+                expected_channels=args.expect_channels,
             )
             code = 0
         else:
