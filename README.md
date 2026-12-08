@@ -114,6 +114,14 @@ intended stream in your source application and export it as a separate
 lossless audio file before comparing, for example when a container has both
 a main mix and a commentary track.
 
+### Interpret a PCM digest mismatch
+
+First check that the sample rates, channel order and bit depths agree.
+If the formats agree but decoded PCM differs, check for processing such
+as volume normalization, clipping, fading, trimming, or a lossy conversion
+in the export workflow. The comparison reports differences in the resulting
+audio and format properties.
+
 ## Python API
 
 ```python
