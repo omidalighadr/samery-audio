@@ -261,11 +261,12 @@ def verify(
     expected_pcm_sha256: str | None = None,
     expected_sample_rate: int | None = None,
     expected_channels: int | None = None,
+    expected_bit_depth: int | None = None,
 ) -> Verification:
     """Decode one supported, nonempty audio stream without a reference file.
 
     When supplied, expected_pcm_sha256 and expected_sample_rate must match the file.
-    An expected channel count can also be supplied.
+    An expected channel count and bit depth can also be supplied.
     This checks decodability and optionally sample integrity. It cannot establish provenance.
     The timeout applies separately to the probe and decoder subprocesses.
     """
@@ -292,6 +293,13 @@ def verify(
             "The expected channel count must be a positive integer.",
             code="invalid_expected_channels",
         )
+    if expected_bit_depth is not None and (
+        type(expected_bit_depth) is not int or expected_bit_depth not in (16, 24, 32)
+    ):
+        raise VerificationError(
+            "The expected bit depth must be 16, 24 or 32.",
+            code="invalid_expected_bit_depth",
+        )
     path = _local_file(path)
     initial = _fingerprint(path)
     audio = probe(path, ffprobe=ffprobe, timeout=timeout)
@@ -304,6 +312,11 @@ def verify(
         raise VerificationError(
             f"Audio has {audio.channels} channel(s); expected {expected_channels}.",
             code="channel_count_mismatch",
+        )
+    if expected_bit_depth is not None and audio.bit_depth != expected_bit_depth:
+        raise VerificationError(
+            f"Audio is {audio.bit_depth}-bit; expected {expected_bit_depth}-bit.",
+            code="bit_depth_mismatch",
         )
     digest = pcm_sha256(path, ffmpeg=ffmpeg, timeout=timeout)
     if initial != _fingerprint(path):
