@@ -107,6 +107,13 @@ stream's declared sample rate, channels and depth. Use `verify` to check
 that it decodes completely and contains samples. Inspecting metadata can
 help explain a format mismatch before repeating a lengthy comparison.
 
+### Choose the intended stream before comparing
+
+If a container has multiple audio streams, the first is used. Select the
+intended stream in your source application and export it as a separate
+lossless audio file before comparing, for example when a container has both
+a main mix and a commentary track.
+
 ## Python API
 
 ```python
