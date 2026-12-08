@@ -197,6 +197,7 @@ def pcm_sha256(path: str | Path, *, ffmpeg: str = "ffmpeg", timeout: float = 300
     FFmpeg's hash muxer computes the digest incrementally, so Python does not
     accumulate decoded audio in memory. Call probe() first to validate the codec.
     """
+    _validate_timeout(timeout)
     path = _local_file(path)
     raw = _run(
         [

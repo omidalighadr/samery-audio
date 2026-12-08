@@ -664,6 +664,11 @@ class ProcessErrorTests(unittest.TestCase):
         self.assertEqual(error.exception.code, "file_access_error")
         self.assertNotIn("private input", str(error.exception))
 
+    def test_pcm_hash_rejects_timeout_before_file_access(self):
+        with self.assertRaises(pcm_verify.VerificationError) as error:
+            pcm_verify.pcm_sha256("absent.wav", timeout=0)
+        self.assertEqual(error.exception.code, "invalid_timeout")
+
     def test_invalid_timeout_precedes_file_access(self):
         for function, args in [
             (pcm_verify.probe, ("missing.wav",)),
