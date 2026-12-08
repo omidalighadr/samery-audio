@@ -100,6 +100,13 @@ files stable while the decoder is running. Use the JSON result to record the
 matching stream properties and decoded PCM digest for future reference.
 A changed tag or container name can coexist with matching decoded samples.
 
+### Inspect a candidate when you only need metadata
+
+Use `samery-audio inspect candidate.flac --json` to check the first audio
+stream's declared sample rate, channels and depth. Use `verify` to check
+that it decodes completely and contains samples. Inspecting metadata can
+help explain a format mismatch before repeating a lengthy comparison.
+
 ## Python API
 
 ```python
