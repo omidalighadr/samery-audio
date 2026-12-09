@@ -91,7 +91,10 @@ samery-audio verify export.flac --expect-sample-rate 48000 --expect-channels 2 -
 
 The CLI returns code 2 with the specific mismatch, such as
 `channel_count_mismatch` or `bit_depth_mismatch`. The library exposes the same
-checks through `expected_channels` and `expected_bit_depth` on `verify()`.
+checks through `expected_channels` and `expected_bit_depth` on `verify()`. Use
+`--expect-layout stereo` to verify the channel arrangement as well. The
+corresponding Python keyword is `expected_channel_layout`. Use the layout
+reported by `inspect` as the expected value for an export.
 
 ### Check an export before deleting its source
 
@@ -200,6 +203,8 @@ All expected file, subprocess and verification failures raise `VerificationError
 | `input_changed` | Stop modifying the inputs and retry |
 | `invalid_timeout`, `invalid_digest` | Correct the timeout or check the FFmpeg installation |
 | `invalid_expected_digest` | Supply exactly 64 hexadecimal characters from an earlier PCM report |
+| `invalid_expected_channel_layout` | Supply a layout name such as `stereo` |
+| `channel_layout_mismatch` | Compare the expected layout with the layout reported by `inspect` |
 | `pcm_digest_mismatch` | Verify the expected digest and check whether the audio samples have changed |
 
 Example JSON error:
