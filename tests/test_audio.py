@@ -133,6 +133,26 @@ class PCMIntegrationTests(unittest.TestCase):
                 self.assertEqual(status, 2)
                 self.assertEqual(json.loads(output.getvalue())["code"], code)
 
+    def test_verify_can_require_the_channel_layout(self):
+        fixture = str(self.wav(channels=2))
+        for expected, status, code in (
+            ("stereo", 0, None),
+            ("mono", 2, "channel_layout_mismatch"),
+            (" ", 2, "invalid_expected_channel_layout"),
+        ):
+            with (
+                self.subTest(expected=expected),
+                contextlib.redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(
+                    cli_main(["verify", fixture, "--expect-layout", expected, "--json"]), status
+                )
+                payload = json.loads(output.getvalue())
+                if code:
+                    self.assertEqual(payload["code"], code)
+                else:
+                    self.assertEqual(payload["audio"]["channel_layout"], "stereo")
+
     def test_verify_cli_human_report(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             code = cli_main(["verify", str(self.wav())])
