@@ -159,6 +159,7 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("PASS:", output.getvalue())
         self.assertIn("PCM SHA-256:", output.getvalue())
+        self.assertIn("16-bit · 44100 Hz · stereo", output.getvalue())
 
     def test_verify_recorded_digest_accepts_lossless_copy_and_rejects_changed_samples(self):
         source = self.wav()
