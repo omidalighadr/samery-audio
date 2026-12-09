@@ -183,6 +183,8 @@ def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -
             "Supported inputs are lossless integer ALAC, FLAC or PCM with 16, 24 or 32 bits.",
             code="unsupported_audio",
         )
+    if layout == "unknown" and channels in (1, 2):
+        layout = "mono" if channels == 1 else "stereo"
     if channels > 2 and layout == "unknown":
         raise VerificationError(
             "Multichannel audio requires an explicit channel layout.",

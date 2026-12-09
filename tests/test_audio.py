@@ -649,6 +649,24 @@ class ProcessErrorTests(unittest.TestCase):
                     with patch.object(pcm_verify, "_run", return_value=json.dumps(metadata)):
                         self.assertEqual(pcm_verify.probe(source.name).bit_depth, expected)
 
+    def test_probe_treats_unknown_stereo_layout_as_stereo(self):
+        metadata = {
+            "streams": [
+                {
+                    "codec_name": "flac",
+                    "sample_rate": "48000",
+                    "channels": 2,
+                    "bits_per_raw_sample": "24",
+                    "channel_layout": "unknown",
+                }
+            ]
+        }
+        with (
+            patch.object(pcm_verify, "_local_file", return_value=Path("fixture.flac")),
+            patch.object(pcm_verify, "_run", return_value=json.dumps(metadata)),
+        ):
+            self.assertEqual(pcm_verify.probe("fixture.flac").channel_layout, "stereo")
+
     def test_multichannel_without_layout_is_rejected(self):
         metadata = {
             "streams": [
