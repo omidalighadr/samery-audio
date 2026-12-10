@@ -265,11 +265,12 @@ def verify(
     expected_channels: int | None = None,
     expected_bit_depth: int | None = None,
     expected_channel_layout: str | None = None,
+    expected_codec: str | None = None,
 ) -> Verification:
     """Decode one supported, nonempty audio stream without a reference file.
 
     When supplied, expected_pcm_sha256 and expected_sample_rate must match the file.
-    An expected channel count, bit depth, and channel layout can also be supplied.
+    An expected channel count, bit depth, channel layout, or codec can also be supplied.
     This checks decodability and optionally sample integrity. It cannot establish provenance.
     The timeout applies separately to the probe and decoder subprocesses.
     """
@@ -310,6 +311,13 @@ def verify(
             "The expected channel layout must be a nonempty string.",
             code="invalid_expected_channel_layout",
         )
+    if expected_codec is not None and (
+        not isinstance(expected_codec, str) or not expected_codec.strip()
+    ):
+        raise VerificationError(
+            "The expected codec must be a nonempty string.",
+            code="invalid_expected_codec",
+        )
     path = _local_file(path)
     initial = _fingerprint(path)
     audio = probe(path, ffprobe=ffprobe, timeout=timeout)
@@ -335,6 +343,11 @@ def verify(
         raise VerificationError(
             f"Audio channel layout is {audio.channel_layout}.",
             code="channel_layout_mismatch",
+        )
+    if expected_codec is not None and audio.codec != expected_codec.strip().lower():
+        raise VerificationError(
+            f"Audio codec is {audio.codec}.",
+            code="codec_mismatch",
         )
     digest = pcm_sha256(path, ffmpeg=ffmpeg, timeout=timeout)
     if initial != _fingerprint(path):

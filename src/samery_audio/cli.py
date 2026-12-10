@@ -42,6 +42,9 @@ def main(argv: list[str] | None = None) -> int:
     verification.add_argument(
         "--expect-layout", metavar="LAYOUT", help="Require a layout such as stereo"
     )
+    verification.add_argument(
+        "--expect-codec", metavar="CODEC", help="Require a codec such as flac"
+    )
     comparison = commands.add_parser("compare", help="Compare decoded PCM and format properties")
     comparison.add_argument("source", type=Path)
     comparison.add_argument("candidate", type=Path)
@@ -81,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
                 expected_channels=args.expect_channels,
                 expected_bit_depth=args.expect_bit_depth,
                 expected_channel_layout=args.expect_layout,
+                expected_codec=args.expect_codec,
             )
             code = 0
         else:

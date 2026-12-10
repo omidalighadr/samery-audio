@@ -153,6 +153,26 @@ class PCMIntegrationTests(unittest.TestCase):
                 else:
                     self.assertEqual(payload["audio"]["channel_layout"], "stereo")
 
+    def test_verify_can_require_the_codec(self):
+        source = self.convert(self.wav(), "candidate.flac", "-c:a", "flac")
+        for expected, status, code in (
+            ("FLAC", 0, None),
+            ("alac", 2, "codec_mismatch"),
+            (" ", 2, "invalid_expected_codec"),
+        ):
+            with (
+                self.subTest(expected=expected),
+                contextlib.redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(
+                    cli_main(["verify", str(source), "--expect-codec", expected, "--json"]), status
+                )
+                payload = json.loads(output.getvalue())
+                if code:
+                    self.assertEqual(payload["code"], code)
+                else:
+                    self.assertEqual(payload["audio"]["codec"], "flac")
+
     def test_verify_cli_human_report(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             code = cli_main(["verify", str(self.wav())])
