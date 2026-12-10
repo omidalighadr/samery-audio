@@ -52,7 +52,12 @@ def main(argv: list[str] | None = None) -> int:
         "--verbose", action="store_true", help="Show both PCM checksums and stream formats"
     )
     for command in (inspect, verification, comparison):
-        command.add_argument("--json", action="store_true", help="Print a JSON report")
+        display = command.add_mutually_exclusive_group()
+        display.add_argument("--json", action="store_true", help="Print a JSON report")
+        if command is not inspect:
+            display.add_argument(
+                "--quiet", action="store_true", help="Report the result via the exit code"
+            )
         command.add_argument("--timeout", type=float, default=300, help="Seconds per subprocess")
         command.add_argument(
             "--ffprobe",
@@ -111,6 +116,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"{error.code}: {error}", file=sys.stderr)
         return 2
+    if getattr(args, "quiet", False):
+        return code
     report = asdict(result)
     if args.json:
         print(json.dumps(report, indent=2))

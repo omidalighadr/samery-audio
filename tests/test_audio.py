@@ -173,6 +173,20 @@ class PCMIntegrationTests(unittest.TestCase):
                 else:
                     self.assertEqual(payload["audio"]["codec"], "flac")
 
+    def test_quiet_compare_preserves_the_mismatch_exit_status(self):
+        first = self.wav()
+        changed = self.wav("changed.wav", changed=True)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            code = cli_main(["compare", str(first), str(changed), "--quiet"])
+        self.assertEqual(code, 1)
+        self.assertEqual(output.getvalue(), "")
+
+    def test_quiet_verify_keeps_errors_on_stderr(self):
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            code = cli_main(["verify", str(self.root / "missing.wav"), "--quiet"])
+        self.assertEqual(code, 2)
+        self.assertIn("file_not_found", errors.getvalue())
+
     def test_verify_cli_human_report(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             code = cli_main(["verify", str(self.wav())])
