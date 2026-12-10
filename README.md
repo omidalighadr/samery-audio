@@ -132,6 +132,20 @@ comparison found differences, and exit 2 means verification could not complete.
 Track failures separately from mismatches in a batch report. For example, a
 missing decoder needs a different follow-up from a changed channel layout.
 
+### Verify the codec in a shell script
+
+The source on `main` supports `--expect-codec` with `verify`. The expected
+name is compared with the codec reported by `inspect`, independent of case.
+The equivalent Python keyword is `expected_codec`.
+
+```sh
+samery-audio verify export.flac --expect-codec flac --quiet
+```
+
+`--quiet` works with verification and comparison. It keeps their exit codes
+and sends operational errors to standard error. Use `--json` when you need
+the result fields.
+
 ## Python API
 
 ```python
