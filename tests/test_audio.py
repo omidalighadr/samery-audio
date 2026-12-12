@@ -682,6 +682,7 @@ class ProcessErrorTests(unittest.TestCase):
             '{"streams": []}',
             '{"streams": [null]}',
             '{"streams": [{"codec_name": []}]}',
+            '{"streams": [{"codec_name": "", "sample_rate": 48000, "channels": 2}]}',
         ]
         with tempfile.NamedTemporaryFile() as source:
             for raw in invalid:

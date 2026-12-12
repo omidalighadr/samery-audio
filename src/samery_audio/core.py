@@ -163,7 +163,7 @@ def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -
     try:
         stream = json.loads(raw)["streams"][0]
         codec = stream["codec_name"]
-        if not isinstance(codec, str):
+        if not isinstance(codec, str) or not codec.strip():
             raise ValueError("Invalid codec name")
         rate = int(stream["sample_rate"])
         channels = int(stream["channels"])
