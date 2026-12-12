@@ -257,6 +257,13 @@ Messages and JSON fields omit input paths, metadata and decoder stderr. Python e
 - Only local regular files are accepted, with FFmpeg restricted to `file` and `pipe` protocols. Decoder-reported failures are rejected. A successful comparison does not prove that both inputs are complete relative to an external album or download manifest.
 - A FLAC made from an earlier MP3 can still be a valid lossless encoding of that decoded MP3. This library cannot establish original provenance or recover discarded audio information.
 
+### Budget time for each audio subprocess
+
+The timeout applies to each FFprobe or FFmpeg subprocess. A comparison probes
+and decodes both files, so the complete verification can take longer than one
+timeout interval. If a calling service has a total deadline, budget for all
+subprocesses there.
+
 ## Development and checks
 
 ```sh
