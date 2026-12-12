@@ -642,6 +642,14 @@ class ProcessErrorTests(unittest.TestCase):
                     pcm_verify._run(["ffmpeg"], value)
                 run.assert_not_called()
 
+    def test_probe_timeout_reports_the_operation_without_tool_arguments(self):
+        error = subprocess.TimeoutExpired(["ffprobe", "private-path.wav"], 1)
+        with patch("subprocess.run", side_effect=error):
+            with self.assertRaises(pcm_verify.VerificationError) as failure:
+                pcm_verify._run(["ffprobe"], 1, operation="probe")
+        self.assertEqual(failure.exception.operation, "probe")
+        self.assertNotIn("private-path.wav", str(failure.exception))
+
     def test_missing_binary_is_clear(self):
         with self.assertRaises(pcm_verify.VerificationError):
             pcm_verify._run(["this-executable-does-not-exist"], 1)
