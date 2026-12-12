@@ -146,6 +146,18 @@ samery-audio verify export.flac --expect-codec flac --quiet
 and sends operational errors to standard error. Use `--json` when you need
 the result fields.
 
+### Select an FFmpeg installation explicitly
+
+Use executable paths when a shell, scheduler, or editor resolves a different
+FFmpeg installation from the one you tested.
+
+```sh
+samery-audio verify export.flac --ffprobe /opt/homebrew/bin/ffprobe --ffmpeg /opt/homebrew/bin/ffmpeg
+```
+
+The example paths are from Homebrew on Apple Silicon. Use the paths on the
+machine that runs the command.
+
 ## Python API
 
 ```python
