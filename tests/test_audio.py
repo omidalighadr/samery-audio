@@ -187,6 +187,12 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("file_not_found", errors.getvalue())
 
+    def test_expected_layout_ignores_case_and_surrounding_spaces(self):
+        source = self.wav()
+        audio = pcm_verify.probe(source)
+        result = pcm_verify.verify(source, expected_channel_layout=f" {audio.channel_layout.upper()} ")
+        self.assertEqual(result.audio.channel_layout, audio.channel_layout)
+
     def test_verify_cli_human_report(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             code = cli_main(["verify", str(self.wav())])

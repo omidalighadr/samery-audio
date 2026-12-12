@@ -338,7 +338,7 @@ def verify(
         )
     if (
         expected_channel_layout is not None
-        and audio.channel_layout != expected_channel_layout.strip()
+        and audio.channel_layout.casefold() != expected_channel_layout.strip().casefold()
     ):
         raise VerificationError(
             f"Audio channel layout is {audio.channel_layout}.",
