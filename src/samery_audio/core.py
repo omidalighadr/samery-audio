@@ -172,9 +172,10 @@ def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -
         if raw_bits in (None, "", "N/A", 0, "0"):
             raw_bits = stream.get("bits_per_sample") or 0
         bits = int(raw_bits)
-        layout = stream.get("channel_layout") or ({1: "mono", 2: "stereo"}.get(channels, "unknown"))
-        if not isinstance(layout, str):
+        raw_layout = stream.get("channel_layout")
+        if raw_layout is not None and not isinstance(raw_layout, str):
             raise ValueError("Invalid channel layout")
+        layout = (raw_layout or "").strip().casefold() or "unknown"
     except (KeyError, IndexError, ValueError, TypeError, json.JSONDecodeError) as exc:
         raise VerificationError(
             "Audio stream metadata is missing or invalid.", code="invalid_metadata"

@@ -752,6 +752,19 @@ class ProcessErrorTests(unittest.TestCase):
         ):
             self.assertEqual(pcm_verify.probe("fixture.flac").channel_layout, "stereo")
 
+    def test_probe_normalizes_padded_and_case_varied_channel_layouts(self):
+        stream = {
+            "codec_name": "flac",
+            "sample_rate": "48000",
+            "channels": 2,
+            "bits_per_raw_sample": "24",
+        }
+        with tempfile.NamedTemporaryFile() as source:
+            for label in (" Stereo ", " UNKNOWN ", " "):
+                raw = json.dumps({"streams": [dict(stream, channel_layout=label)]})
+                with self.subTest(label=label), patch.object(pcm_verify, "_run", return_value=raw):
+                    self.assertEqual(pcm_verify.probe(source.name).channel_layout, "stereo")
+
     def test_multichannel_without_layout_is_rejected(self):
         metadata = {
             "streams": [
