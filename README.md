@@ -146,6 +146,20 @@ samery-audio verify export.flac --expect-codec flac --quiet
 and sends operational errors to standard error. Use `--json` when you need
 the result fields.
 
+### Save and reuse a PCM checksum
+
+Record the `pcm_sha256` value from a successful JSON verification alongside
+the file's sample rate, bit depth, and channel layout.
+
+```sh
+samery-audio verify source.flac --json
+samery-audio verify archived.flac --expect-pcm-sha256 "$recorded_pcm_sha256" --json
+```
+
+Set `recorded_pcm_sha256` to the recorded 64-character value before running the
+second command. The digest covers decoded samples. Add `--expect-sample-rate`
+and `--expect-layout` when you also need to enforce those properties.
+
 ### Select an FFmpeg installation explicitly
 
 Use executable paths when a shell, scheduler, or editor resolves a different
