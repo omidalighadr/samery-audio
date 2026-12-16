@@ -101,7 +101,7 @@ def _run(command: list[str], timeout: float, *, operation: str = "decode") -> st
             code="timeout",
             operation=operation,
         ) from exc
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         raise VerificationError(
             f"{tool} could not start. Check the executable path and permissions.",
             code="tool_execution_failed",

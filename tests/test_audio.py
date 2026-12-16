@@ -698,6 +698,12 @@ class ProcessErrorTests(unittest.TestCase):
                 pcm_verify._run(["binary"], 1)
         self.assertEqual(error.exception.code, "tool_execution_failed")
 
+    def test_invalid_executable_name_is_reported_as_a_tool_error(self):
+        with self.assertRaises(pcm_verify.VerificationError) as error:
+            pcm_verify._run(["invalid" + chr(0) + "tool"], 1)
+        self.assertEqual(error.exception.code, "tool_execution_failed")
+        self.assertEqual(error.exception.operation, "decode")
+
     def test_invalid_metadata_is_normalized(self):
         invalid = [
             "bad json",
