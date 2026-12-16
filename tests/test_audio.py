@@ -650,6 +650,15 @@ class ProcessErrorTests(unittest.TestCase):
         self.assertEqual(failure.exception.operation, "probe")
         self.assertNotIn("private-path.wav", str(failure.exception))
 
+    def test_probe_and_decoder_do_not_inherit_the_callers_input(self):
+        for operation in ("probe", "decode"):
+            with (
+                self.subTest(operation=operation),
+                patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, "ok", "")) as run,
+            ):
+                self.assertEqual(pcm_verify._run(["binary"], 1, operation=operation), "ok")
+                self.assertEqual(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
+
     def test_missing_binary_is_clear(self):
         with self.assertRaises(pcm_verify.VerificationError):
             pcm_verify._run(["this-executable-does-not-exist"], 1)

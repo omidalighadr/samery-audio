@@ -82,6 +82,7 @@ def _run(command: list[str], timeout: float, *, operation: str = "decode") -> st
         result = subprocess.run(
             command,
             capture_output=True,
+            stdin=subprocess.DEVNULL,
             text=True,
             encoding="utf-8",
             errors="replace",
