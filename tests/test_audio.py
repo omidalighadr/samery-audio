@@ -198,6 +198,7 @@ class PCMIntegrationTests(unittest.TestCase):
             code = cli_main(["verify", str(self.wav())])
         self.assertEqual(code, 0)
         self.assertIn("PASS:", output.getvalue())
+        self.assertIn("PCM_S16LE", output.getvalue())
         self.assertIn("PCM SHA-256:", output.getvalue())
         self.assertIn("16-bit · 44100 Hz · stereo", output.getvalue())
 

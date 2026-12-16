@@ -128,7 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     elif isinstance(result, Verification):
         print("PASS: first audio stream decoded successfully and contains samples.")
         info = result.audio
-        print(f"{info.bit_depth}-bit · {info.sample_rate} Hz · {info.channel_layout}")
+        print(f"{info.codec.upper()} · {info.bit_depth}-bit · {info.sample_rate} Hz · {info.channel_layout}")
         print(f"PCM SHA-256: {result.pcm_sha256}")
     else:
         print(
