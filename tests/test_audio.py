@@ -637,7 +637,7 @@ class PCMIntegrationTests(unittest.TestCase):
 
 class ProcessErrorTests(unittest.TestCase):
     def test_invalid_timeouts_do_not_launch_a_subprocess(self):
-        for value in (0, -1, float("nan"), float("inf")):
+        for value in (0, -1, float("nan"), float("inf"), True, "30", 10**400):
             with self.subTest(timeout=value), patch("subprocess.run") as run:
                 with self.assertRaises(pcm_verify.VerificationError):
                     pcm_verify._run(["ffmpeg"], value)

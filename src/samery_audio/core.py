@@ -71,8 +71,13 @@ class Verification:
 
 
 def _validate_timeout(timeout: float) -> None:
-    if not math.isfinite(timeout) or timeout <= 0:
-        raise VerificationError("Timeout must be finite and positive.", code="invalid_timeout")
+    if isinstance(timeout, int | float) and not isinstance(timeout, bool) and timeout > 0:
+        try:
+            if math.isfinite(timeout):
+                return
+        except OverflowError:
+            pass
+    raise VerificationError("Timeout must be finite and positive.", code="invalid_timeout")
 
 
 def _run(command: list[str], timeout: float, *, operation: str = "decode") -> str:
