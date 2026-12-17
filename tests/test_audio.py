@@ -410,11 +410,14 @@ class PCMIntegrationTests(unittest.TestCase):
 
     def test_verbose_comparison_prints_both_digests_without_paths(self):
         source = self.wav()
-        candidate = self.wav("private candidate.wav", changed=True)
+        changed = self.wav("changed.wav", changed=True)
+        candidate = self.convert(changed, "private candidate.flac", "-c:a", "flac")
         with contextlib.redirect_stdout(io.StringIO()) as output:
             code = cli_main(["compare", str(source), str(candidate), "--verbose"])
         report = output.getvalue()
         self.assertEqual(code, 1)
+        self.assertIn("PCM_S16LE", report)
+        self.assertIn("FLAC", report)
         self.assertIn("Source PCM SHA-256: " + pcm_verify.pcm_sha256(source), report)
         self.assertIn("Candidate PCM SHA-256: " + pcm_verify.pcm_sha256(candidate), report)
         self.assertNotIn(str(candidate), report)

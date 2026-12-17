@@ -142,7 +142,8 @@ def main(argv: list[str] | None = None) -> int:
                 ("Candidate", result.candidate, result.candidate_sha256),
             ):
                 print(
-                    f"{label}: {info.sample_rate} Hz · {info.bit_depth}-bit · {info.channel_layout}"
+                    f"{label}: {info.sample_rate} Hz · {info.bit_depth}-bit · "
+                    f"{info.channel_layout} · {info.codec.upper()}"
                 )
                 print(f"{label} PCM SHA-256: {digest}")
     return code
