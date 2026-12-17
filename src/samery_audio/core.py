@@ -140,6 +140,14 @@ def _local_file(value: str | Path) -> Path:
     return path
 
 
+def _metadata_int(value: object) -> int:
+    if type(value) is int:
+        return value
+    if isinstance(value, str) and re.fullmatch(r"-?[0-9]+", value):
+        return int(value)
+    raise ValueError("Expected integer audio metadata")
+
+
 def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -> AudioInfo:
     """Inspect first-stream metadata; this does not decode or validate all samples."""
     _validate_timeout(timeout)
@@ -166,12 +174,12 @@ def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -
         codec = stream["codec_name"]
         if not isinstance(codec, str) or not codec.strip():
             raise ValueError("Invalid codec name")
-        rate = int(stream["sample_rate"])
-        channels = int(stream["channels"])
+        rate = _metadata_int(stream["sample_rate"])
+        channels = _metadata_int(stream["channels"])
         raw_bits = stream.get("bits_per_raw_sample")
         if raw_bits in (None, "", "N/A", 0, "0"):
             raw_bits = stream.get("bits_per_sample") or 0
-        bits = int(raw_bits)
+        bits = _metadata_int(raw_bits)
         raw_layout = stream.get("channel_layout")
         if raw_layout is not None and not isinstance(raw_layout, str):
             raise ValueError("Invalid channel layout")

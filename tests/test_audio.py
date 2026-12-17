@@ -721,6 +721,19 @@ class ProcessErrorTests(unittest.TestCase):
                         pcm_verify.probe(source.name)
                     self.assertEqual(error.exception.code, "invalid_metadata")
 
+    def test_probe_rejects_nonintegral_metadata_without_truncating_values(self):
+        stream = {
+            "codec_name": "flac", "sample_rate": "48000", "channels": 2,
+            "bits_per_raw_sample": "24",
+        }
+        with tempfile.NamedTemporaryFile() as source:
+            for key, value in (("channels", True), ("channels", 2.5), ("sample_rate", float("inf"))):
+                raw = json.dumps({"streams": [{**stream, key: value}]})
+                with self.subTest(key=key, value=value), patch.object(pcm_verify, "_run", return_value=raw):
+                    with self.assertRaises(pcm_verify.VerificationError) as error:
+                        pcm_verify.probe(source.name)
+                    self.assertEqual(error.exception.code, "invalid_metadata")
+
     def test_probe_uses_declared_bits_when_raw_sample_depth_is_unavailable(self):
         stream = {
             "codec_name": "pcm_s24le",
