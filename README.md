@@ -172,6 +172,26 @@ samery-audio verify export.flac --ffprobe /opt/homebrew/bin/ffprobe --ffmpeg /op
 The example paths are from Homebrew on Apple Silicon. Use the paths on the
 machine that runs the command.
 
+### Verify an exact archived file and its audio samples
+
+On `main`, record a PCM checksum in a text file and pass it directly when
+verifying a later copy. The file should contain the 64 hexadecimal
+characters of the PCM digest, optionally followed by a newline:
+
+```sh
+samery-audio verify archived.flac --expect-pcm-sha256-file pcm.sha256 --expect-codec flac
+```
+
+If the archive also records the original file size and SHA-256, check them
+at the same time with `--expect-file-size BYTES` and
+`--expect-file-sha256 HEX`. These checks cover container bytes and the PCM
+verification covers decoded samples. A metadata edit may change the file
+digest while leaving the PCM digest unchanged.
+
+To compare recordings while requiring both files to use the same lossless
+codec, use `samery-audio compare first.flac second.flac --require-same-codec --json`.
+Ordinary comparison still permits lossless codec conversion.
+
 ## Python API
 
 ```python
