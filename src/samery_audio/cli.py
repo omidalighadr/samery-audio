@@ -49,6 +49,11 @@ def main(argv: list[str] | None = None) -> int:
     comparison.add_argument("source", type=Path)
     comparison.add_argument("candidate", type=Path)
     comparison.add_argument(
+        "--require-same-codec",
+        action="store_true",
+        help="Require matching audio codecs as well as PCM",
+    )
+    comparison.add_argument(
         "--verbose", action="store_true", help="Show both PCM checksums and stream formats"
     )
     for command in (inspect, verification, comparison):
@@ -99,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
                 ffmpeg=args.ffmpeg,
                 ffprobe=args.ffprobe,
                 timeout=args.timeout,
+                require_same_codec=args.require_same_codec,
             )
             code = 0 if result.equivalent else 1
     except VerificationError as error:
@@ -128,7 +134,9 @@ def main(argv: list[str] | None = None) -> int:
     elif isinstance(result, Verification):
         print("PASS: first audio stream decoded successfully and contains samples.")
         info = result.audio
-        print(f"{info.codec.upper()} · {info.bit_depth}-bit · {info.sample_rate} Hz · {info.channel_layout}")
+        print(
+            f"{info.codec.upper()} · {info.bit_depth}-bit · {info.sample_rate} Hz · {info.channel_layout}"
+        )
         print(f"PCM SHA-256: {result.pcm_sha256}")
     else:
         print(

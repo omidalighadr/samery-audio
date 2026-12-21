@@ -216,6 +216,20 @@ class PCMIntegrationTests(unittest.TestCase):
                         function(source)
                 self.assertEqual(error.exception.code, "input_changed")
 
+    def test_comparison_can_require_the_same_codec(self):
+        original = self.wav()
+        flac = self.convert(original, "candidate.flac", "-c:a", "flac")
+        self.assertTrue(pcm_verify.compare(original, flac).equivalent)
+        report = pcm_verify.compare(original, flac, require_same_codec=True)
+        self.assertEqual(report.differences, ("codec",))
+        self.assertEqual(report.source_sha256, report.candidate_sha256)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            result = cli_main(
+                ["compare", str(original), str(flac), "--require-same-codec", "--json"]
+            )
+        self.assertEqual(result, 1)
+        self.assertEqual(json.loads(out.getvalue())["differences"], ["codec"])
+
     def test_quiet_verify_keeps_errors_on_stderr(self):
         with contextlib.redirect_stderr(io.StringIO()) as errors:
             code = cli_main(["verify", str(self.root / "missing.wav"), "--quiet"])

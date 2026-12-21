@@ -396,6 +396,7 @@ def compare(
     ffmpeg: str = "ffmpeg",
     ffprobe: str = "ffprobe",
     timeout: float = 300,
+    require_same_codec: bool = False,
 ) -> Comparison:
     """Require matching format properties AND identical decoded audio samples."""
     _validate_timeout(timeout)
@@ -409,6 +410,8 @@ def compare(
         for field in ("sample_rate", "channels", "bit_depth", "channel_layout")
         if getattr(first, field) != getattr(second, field)
     ]
+    if require_same_codec and first.codec != second.codec:
+        differences.append("codec")
     first_hash = pcm_sha256(source, ffmpeg=ffmpeg, timeout=timeout)
     second_hash = pcm_sha256(candidate, ffmpeg=ffmpeg, timeout=timeout)
     if initial != (_fingerprint(source), _fingerprint(candidate)):
