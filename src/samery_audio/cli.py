@@ -48,6 +48,11 @@ def main(argv: list[str] | None = None) -> int:
     verification.add_argument(
         "--expect-file-size", type=int, metavar="BYTES", help="Require an exact file size in bytes"
     )
+    verification.add_argument(
+        "--expect-file-sha256",
+        metavar="HEX",
+        help="Require a SHA-256 digest of the original file bytes",
+    )
     comparison = commands.add_parser("compare", help="Compare decoded PCM and format properties")
     comparison.add_argument("source", type=Path)
     comparison.add_argument("candidate", type=Path)
@@ -99,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
                 expected_channel_layout=args.expect_layout,
                 expected_codec=args.expect_codec,
                 expected_file_size=args.expect_file_size,
+                expected_file_sha256=args.expect_file_sha256,
             )
             code = 0
         else:

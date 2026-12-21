@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import math
@@ -242,6 +243,20 @@ class PCMIntegrationTests(unittest.TestCase):
             result = cli_main(["verify", str(source), "--expect-file-size", str(size), "--json"])
         self.assertEqual(result, 0)
         self.assertIn("pcm_sha256", json.loads(out.getvalue()))
+
+    def test_verify_can_require_a_file_digest_in_addition_to_pcm(self):
+        source = self.wav()
+        expected = hashlib.sha256(source.read_bytes()).hexdigest()
+        result = pcm_verify.verify(source, expected_file_sha256=expected.upper())
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            status = cli_main(["verify", str(source), "--expect-file-sha256", expected, "--json"])
+        self.assertEqual(status, 0)
+        self.assertEqual(json.loads(out.getvalue())["pcm_sha256"], result.pcm_sha256)
+        with patch.object(pcm_verify, "probe") as probe:
+            with self.assertRaises(pcm_verify.VerificationError) as error:
+                pcm_verify.verify(source, expected_file_sha256="0" * 64)
+            self.assertEqual(error.exception.code, "file_digest_mismatch")
+            probe.assert_not_called()
 
     def test_quiet_verify_keeps_errors_on_stderr(self):
         with contextlib.redirect_stderr(io.StringIO()) as errors:

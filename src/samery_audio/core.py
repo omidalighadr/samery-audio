@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -293,6 +294,7 @@ def verify(
     expected_channel_layout: str | None = None,
     expected_codec: str | None = None,
     expected_file_size: int | None = None,
+    expected_file_sha256: str | None = None,
 ) -> Verification:
     """Decode one supported, nonempty audio stream without a reference file.
 
@@ -352,6 +354,14 @@ def verify(
             "The expected file size must be a positive number of bytes.",
             code="invalid_expected_file_size",
         )
+    if expected_file_sha256 is not None and (
+        not isinstance(expected_file_sha256, str)
+        or re.fullmatch(r"[a-fA-F0-9]{64}", expected_file_sha256) is None
+    ):
+        raise VerificationError(
+            "The expected file SHA-256 must contain exactly 64 hexadecimal characters.",
+            code="invalid_expected_file_digest",
+        )
     path = _local_file(path)
     initial = _fingerprint(path)
     if expected_file_size is not None and initial[2] != expected_file_size:
@@ -359,6 +369,22 @@ def verify(
             f"File has {initial[2]} bytes; expected {expected_file_size}.",
             code="file_size_mismatch",
         )
+    if expected_file_sha256 is not None:
+        file_digest = hashlib.sha256()
+        try:
+            with path.open("rb") as source:
+                for block in iter(lambda: source.read(1024 * 1024), b""):
+                    file_digest.update(block)
+        except OSError as exc:
+            raise VerificationError(
+                "Could not read the file for hashing.", code="file_access_error"
+            ) from exc
+        if initial != _fingerprint(path):
+            raise VerificationError("The input changed while hashing.", code="input_changed")
+        if file_digest.hexdigest() != expected_file_sha256.lower():
+            raise VerificationError(
+                "File bytes do not match the expected SHA-256.", code="file_digest_mismatch"
+            )
     audio = probe(path, ffprobe=ffprobe, timeout=timeout)
     if expected_sample_rate is not None and audio.sample_rate != expected_sample_rate:
         raise VerificationError(
