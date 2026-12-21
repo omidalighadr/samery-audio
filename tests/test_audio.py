@@ -230,6 +230,19 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertEqual(json.loads(out.getvalue())["differences"], ["codec"])
 
+    def test_verify_can_require_file_size_before_decoding(self):
+        source = self.wav()
+        size = source.stat().st_size
+        with patch.object(pcm_verify, "probe") as probe:
+            with self.assertRaises(pcm_verify.VerificationError) as error:
+                pcm_verify.verify(source, expected_file_size=size + 1)
+            self.assertEqual(error.exception.code, "file_size_mismatch")
+            probe.assert_not_called()
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            result = cli_main(["verify", str(source), "--expect-file-size", str(size), "--json"])
+        self.assertEqual(result, 0)
+        self.assertIn("pcm_sha256", json.loads(out.getvalue()))
+
     def test_quiet_verify_keeps_errors_on_stderr(self):
         with contextlib.redirect_stderr(io.StringIO()) as errors:
             code = cli_main(["verify", str(self.root / "missing.wav"), "--quiet"])

@@ -45,6 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     verification.add_argument(
         "--expect-codec", metavar="CODEC", help="Require a codec such as flac"
     )
+    verification.add_argument(
+        "--expect-file-size", type=int, metavar="BYTES", help="Require an exact file size in bytes"
+    )
     comparison = commands.add_parser("compare", help="Compare decoded PCM and format properties")
     comparison.add_argument("source", type=Path)
     comparison.add_argument("candidate", type=Path)
@@ -95,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
                 expected_bit_depth=args.expect_bit_depth,
                 expected_channel_layout=args.expect_layout,
                 expected_codec=args.expect_codec,
+                expected_file_size=args.expect_file_size,
             )
             code = 0
         else:

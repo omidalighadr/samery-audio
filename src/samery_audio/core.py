@@ -292,6 +292,7 @@ def verify(
     expected_bit_depth: int | None = None,
     expected_channel_layout: str | None = None,
     expected_codec: str | None = None,
+    expected_file_size: int | None = None,
 ) -> Verification:
     """Decode one supported, nonempty audio stream without a reference file.
 
@@ -344,8 +345,20 @@ def verify(
             "The expected codec must be a nonempty string.",
             code="invalid_expected_codec",
         )
+    if expected_file_size is not None and (
+        type(expected_file_size) is not int or expected_file_size <= 0
+    ):
+        raise VerificationError(
+            "The expected file size must be a positive number of bytes.",
+            code="invalid_expected_file_size",
+        )
     path = _local_file(path)
     initial = _fingerprint(path)
+    if expected_file_size is not None and initial[2] != expected_file_size:
+        raise VerificationError(
+            f"File has {initial[2]} bytes; expected {expected_file_size}.",
+            code="file_size_mismatch",
+        )
     audio = probe(path, ffprobe=ffprobe, timeout=timeout)
     if expected_sample_rate is not None and audio.sample_rate != expected_sample_rate:
         raise VerificationError(
