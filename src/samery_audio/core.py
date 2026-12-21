@@ -157,6 +157,7 @@ def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -
     """Inspect first-stream metadata; this does not decode or validate all samples."""
     _validate_timeout(timeout)
     path = _local_file(path)
+    initial = _fingerprint(path)
     raw = _run(
         [
             ffprobe,
@@ -210,6 +211,8 @@ def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -
             "Multichannel audio requires an explicit channel layout.",
             code="unknown_channel_layout",
         )
+    if initial != _fingerprint(path):
+        raise VerificationError("The input changed during inspection.", code="input_changed")
     return AudioInfo(codec, rate, channels, bits, layout)
 
 
@@ -221,6 +224,7 @@ def pcm_sha256(path: str | Path, *, ffmpeg: str = "ffmpeg", timeout: float = 300
     """
     _validate_timeout(timeout)
     path = _local_file(path)
+    initial = _fingerprint(path)
     raw = _run(
         [
             ffmpeg,
@@ -260,6 +264,8 @@ def pcm_sha256(path: str | Path, *, ffmpeg: str = "ffmpeg", timeout: float = 300
             code="empty_audio",
             operation="decode",
         )
+    if initial != _fingerprint(path):
+        raise VerificationError("The input changed while decoding.", code="input_changed")
     return digest
 
 

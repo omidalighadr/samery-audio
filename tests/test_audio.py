@@ -189,6 +189,33 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertEqual(error.exception.code, "invalid_metadata")
         self.assertIn("No audio stream", str(error.exception))
 
+    def test_standalone_inspection_and_pcm_hash_reject_changed_file(self):
+        source = self.wav()
+        metadata = {
+            "streams": [
+                {
+                    "codec_name": "pcm_s16le",
+                    "sample_rate": "44100",
+                    "channels": 2,
+                    "bits_per_sample": 16,
+                }
+            ]
+        }
+        for function, output in (
+            (pcm_verify.probe, json.dumps(metadata)),
+            (pcm_verify.pcm_sha256, "SHA256=" + "a" * 64),
+        ):
+            with self.subTest(function=function.__name__):
+
+                def change_input(*args, value=output, **kwargs):
+                    source.write_bytes(source.read_bytes() + b"x")
+                    return value
+
+                with patch.object(pcm_verify, "_run", side_effect=change_input):
+                    with self.assertRaises(pcm_verify.VerificationError) as error:
+                        function(source)
+                self.assertEqual(error.exception.code, "input_changed")
+
     def test_quiet_verify_keeps_errors_on_stderr(self):
         with contextlib.redirect_stderr(io.StringIO()) as errors:
             code = cli_main(["verify", str(self.root / "missing.wav"), "--quiet"])
@@ -785,10 +812,10 @@ class ProcessErrorTests(unittest.TestCase):
             ]
         }
         with (
-            patch.object(pcm_verify, "_local_file", return_value=Path("fixture.flac")),
+            tempfile.NamedTemporaryFile() as source,
             patch.object(pcm_verify, "_run", return_value=json.dumps(metadata)),
         ):
-            self.assertEqual(pcm_verify.probe("fixture.flac").channel_layout, "stereo")
+            self.assertEqual(pcm_verify.probe(source.name).channel_layout, "stereo")
 
     def test_probe_normalizes_padded_and_case_varied_channel_layouts(self):
         stream = {
