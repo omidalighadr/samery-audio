@@ -181,6 +181,14 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(output.getvalue(), "")
 
+    def test_probe_explains_a_file_without_an_audio_stream(self):
+        source = self.wav()
+        with patch.object(pcm_verify, "_run", return_value='{"streams": []}'):
+            with self.assertRaises(pcm_verify.VerificationError) as error:
+                pcm_verify.probe(source)
+        self.assertEqual(error.exception.code, "invalid_metadata")
+        self.assertIn("No audio stream", str(error.exception))
+
     def test_quiet_verify_keeps_errors_on_stderr(self):
         with contextlib.redirect_stderr(io.StringIO()) as errors:
             code = cli_main(["verify", str(self.root / "missing.wav"), "--quiet"])
@@ -190,7 +198,9 @@ class PCMIntegrationTests(unittest.TestCase):
     def test_expected_layout_ignores_case_and_surrounding_spaces(self):
         source = self.wav()
         audio = pcm_verify.probe(source)
-        result = pcm_verify.verify(source, expected_channel_layout=f" {audio.channel_layout.upper()} ")
+        result = pcm_verify.verify(
+            source, expected_channel_layout=f" {audio.channel_layout.upper()} "
+        )
         self.assertEqual(result.audio.channel_layout, audio.channel_layout)
 
     def test_verify_cli_human_report(self):
@@ -658,7 +668,9 @@ class ProcessErrorTests(unittest.TestCase):
         for operation in ("probe", "decode"):
             with (
                 self.subTest(operation=operation),
-                patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, "ok", "")) as run,
+                patch(
+                    "subprocess.run", return_value=subprocess.CompletedProcess([], 0, "ok", "")
+                ) as run,
             ):
                 self.assertEqual(pcm_verify._run(["binary"], 1, operation=operation), "ok")
                 self.assertEqual(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
@@ -726,13 +738,22 @@ class ProcessErrorTests(unittest.TestCase):
 
     def test_probe_rejects_nonintegral_metadata_without_truncating_values(self):
         stream = {
-            "codec_name": "flac", "sample_rate": "48000", "channels": 2,
+            "codec_name": "flac",
+            "sample_rate": "48000",
+            "channels": 2,
             "bits_per_raw_sample": "24",
         }
         with tempfile.NamedTemporaryFile() as source:
-            for key, value in (("channels", True), ("channels", 2.5), ("sample_rate", float("inf"))):
+            for key, value in (
+                ("channels", True),
+                ("channels", 2.5),
+                ("sample_rate", float("inf")),
+            ):
                 raw = json.dumps({"streams": [{**stream, key: value}]})
-                with self.subTest(key=key, value=value), patch.object(pcm_verify, "_run", return_value=raw):
+                with (
+                    self.subTest(key=key, value=value),
+                    patch.object(pcm_verify, "_run", return_value=raw),
+                ):
                     with self.assertRaises(pcm_verify.VerificationError) as error:
                         pcm_verify.probe(source.name)
                     self.assertEqual(error.exception.code, "invalid_metadata")

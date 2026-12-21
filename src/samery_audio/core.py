@@ -175,7 +175,12 @@ def probe(path: str | Path, *, ffprobe: str = "ffprobe", timeout: float = 300) -
         operation="probe",
     )
     try:
-        stream = json.loads(raw)["streams"][0]
+        streams = json.loads(raw)["streams"]
+        if streams == []:
+            raise VerificationError(
+                "No audio stream was found in the input.", code="invalid_metadata"
+            )
+        stream = streams[0]
         codec = stream["codec_name"]
         if not isinstance(codec, str) or not codec.strip():
             raise ValueError("Invalid codec name")
