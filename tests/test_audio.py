@@ -258,6 +258,26 @@ class PCMIntegrationTests(unittest.TestCase):
             self.assertEqual(error.exception.code, "file_digest_mismatch")
             probe.assert_not_called()
 
+    def test_verify_reads_a_recorded_pcm_digest_file(self):
+        source = self.wav()
+        expected = pcm_verify.verify(source).pcm_sha256
+        path = self.root / "checksum.txt"
+        path.write_text(expected + "\n", encoding="ascii")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = cli_main(
+                ["verify", str(source), "--expect-pcm-sha256-file", str(path), "--json"]
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue())["pcm_sha256"], expected)
+        path.write_bytes(b"\xff")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = cli_main(
+                ["verify", str(source), "--expect-pcm-sha256-file", str(path), "--json"]
+            )
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out.getvalue())["code"], "digest_file_error")
+        self.assertNotIn(str(path), out.getvalue())
+
     def test_quiet_verify_keeps_errors_on_stderr(self):
         with contextlib.redirect_stderr(io.StringIO()) as errors:
             code = cli_main(["verify", str(self.root / "missing.wav"), "--quiet"])

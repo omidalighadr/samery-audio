@@ -26,10 +26,17 @@ def main(argv: list[str] | None = None) -> int:
     inspect.add_argument("source", type=Path)
     verification = commands.add_parser("verify", help="Fully decode one file without a reference")
     verification.add_argument("source", type=Path)
-    verification.add_argument(
+    pcm_digest = verification.add_mutually_exclusive_group()
+    pcm_digest.add_argument(
         "--expect-pcm-sha256",
         metavar="HEX",
         help="Require the decoded PCM SHA-256 to match a recorded digest",
+    )
+    pcm_digest.add_argument(
+        "--expect-pcm-sha256-file",
+        type=Path,
+        metavar="PATH",
+        help="Read the expected PCM digest from a text file",
     )
     verification.add_argument(
         "--expect-sample-rate",
@@ -92,12 +99,20 @@ def main(argv: list[str] | None = None) -> int:
             result = probe(args.source, ffprobe=args.ffprobe, timeout=args.timeout)
             code = 0
         elif args.command == "verify":
+            expected_pcm = args.expect_pcm_sha256
+            if args.expect_pcm_sha256_file is not None:
+                try:
+                    expected_pcm = args.expect_pcm_sha256_file.read_text(encoding="ascii").strip()
+                except (OSError, UnicodeError) as exc:
+                    raise VerificationError(
+                        "Could not read the expected PCM digest file.", code="digest_file_error"
+                    ) from exc
             result = verify(
                 args.source,
                 ffmpeg=args.ffmpeg,
                 ffprobe=args.ffprobe,
                 timeout=args.timeout,
-                expected_pcm_sha256=args.expect_pcm_sha256,
+                expected_pcm_sha256=expected_pcm,
                 expected_sample_rate=args.expect_sample_rate,
                 expected_channels=args.expect_channels,
                 expected_bit_depth=args.expect_bit_depth,
