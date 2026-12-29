@@ -278,6 +278,66 @@ class PCMIntegrationTests(unittest.TestCase):
         self.assertEqual(json.loads(out.getvalue())["code"], "digest_file_error")
         self.assertNotIn(str(path), out.getvalue())
 
+    def test_verify_reads_both_recorded_digest_files(self):
+        source = self.wav()
+        original = hashlib.sha256(source.read_bytes()).hexdigest()
+        expected_pcm = pcm_verify.verify(source).pcm_sha256
+        file_digest = self.root / "archive.sha256"
+        pcm_digest = self.root / "pcm.sha256"
+        file_digest.write_text(original.upper() + "\n", encoding="ascii")
+        pcm_digest.write_text(expected_pcm + "\n", encoding="ascii")
+        args = [
+            "verify",
+            str(source),
+            "--expect-file-sha256-file",
+            str(file_digest),
+            "--expect-pcm-sha256-file",
+            str(pcm_digest),
+            "--json",
+        ]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(cli_main(args), 0)
+        self.assertEqual(json.loads(out.getvalue())["pcm_sha256"], expected_pcm)
+        for value, expected_code in (
+            ("0" * 64, "file_digest_mismatch"),
+            ("wrong", "invalid_expected_file_digest"),
+        ):
+            file_digest.write_text(value, encoding="ascii")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(cli_main(args), 2)
+            self.assertEqual(json.loads(out.getvalue())["code"], expected_code)
+        file_digest.write_bytes(b"\xff")
+        for bad_path in (file_digest, self.root / "missing.sha256", self.root):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(
+                    cli_main(
+                        [
+                            "verify",
+                            str(source),
+                            "--expect-file-sha256-file",
+                            str(bad_path),
+                            "--json",
+                        ]
+                    ),
+                    2,
+                )
+            self.assertEqual(json.loads(out.getvalue())["code"], "digest_file_error")
+            self.assertNotIn(str(bad_path), out.getvalue())
+
+    def test_file_digest_and_digest_file_options_are_mutually_exclusive(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+            cli_main(
+                [
+                    "verify",
+                    "unused.wav",
+                    "--expect-file-sha256",
+                    "0" * 64,
+                    "--expect-file-sha256-file",
+                    "unused.sha256",
+                ]
+            )
+        self.assertEqual(error.exception.code, 2)
+
     def test_quiet_verify_keeps_errors_on_stderr(self):
         with contextlib.redirect_stderr(io.StringIO()) as errors:
             code = cli_main(["verify", str(self.root / "missing.wav"), "--quiet"])

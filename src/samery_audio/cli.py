@@ -18,6 +18,19 @@ from . import (
 )
 
 
+def read_digest_file(path: Path | None, inline: str | None, label: str) -> str | None:
+    if path is None:
+        return inline
+    try:
+        if not path.is_file():
+            raise OSError("Expected a regular digest file")
+        return path.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise VerificationError(
+            f"Could not read the expected {label} digest file.", code="digest_file_error"
+        ) from exc
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"samery-audio {__version__}")
@@ -55,10 +68,17 @@ def main(argv: list[str] | None = None) -> int:
     verification.add_argument(
         "--expect-file-size", type=int, metavar="BYTES", help="Require an exact file size in bytes"
     )
-    verification.add_argument(
+    file_digest = verification.add_mutually_exclusive_group()
+    file_digest.add_argument(
         "--expect-file-sha256",
         metavar="HEX",
         help="Require a SHA-256 digest of the original file bytes",
+    )
+    file_digest.add_argument(
+        "--expect-file-sha256-file",
+        type=Path,
+        metavar="PATH",
+        help="Read the expected original file digest from a text file",
     )
     comparison = commands.add_parser("compare", help="Compare decoded PCM and format properties")
     comparison.add_argument("source", type=Path)
@@ -99,14 +119,12 @@ def main(argv: list[str] | None = None) -> int:
             result = probe(args.source, ffprobe=args.ffprobe, timeout=args.timeout)
             code = 0
         elif args.command == "verify":
-            expected_pcm = args.expect_pcm_sha256
-            if args.expect_pcm_sha256_file is not None:
-                try:
-                    expected_pcm = args.expect_pcm_sha256_file.read_text(encoding="ascii").strip()
-                except (OSError, UnicodeError) as exc:
-                    raise VerificationError(
-                        "Could not read the expected PCM digest file.", code="digest_file_error"
-                    ) from exc
+            expected_pcm = read_digest_file(
+                args.expect_pcm_sha256_file, args.expect_pcm_sha256, "PCM"
+            )
+            expected_file = read_digest_file(
+                args.expect_file_sha256_file, args.expect_file_sha256, "original file"
+            )
             result = verify(
                 args.source,
                 ffmpeg=args.ffmpeg,
@@ -119,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
                 expected_channel_layout=args.expect_layout,
                 expected_codec=args.expect_codec,
                 expected_file_size=args.expect_file_size,
-                expected_file_sha256=args.expect_file_sha256,
+                expected_file_sha256=expected_file,
             )
             code = 0
         else:

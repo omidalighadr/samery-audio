@@ -184,9 +184,17 @@ samery-audio verify archived.flac --expect-pcm-sha256-file pcm.sha256 --expect-c
 
 If the archive also records the original file size and SHA-256, check them
 at the same time with `--expect-file-size BYTES` and
-`--expect-file-sha256 HEX`. These checks cover container bytes and the PCM
-verification covers decoded samples. A metadata edit may change the file
-digest while leaving the PCM digest unchanged.
+`--expect-file-sha256 HEX`. On `main`, `--expect-file-sha256-file PATH`
+accepts a saved original-file digest containing 64 hexadecimal characters,
+just like the PCM digest file. Both checks can be run together:
+
+```sh
+samery-audio verify archived.flac --expect-file-sha256-file archive.sha256 --expect-pcm-sha256-file pcm.sha256
+```
+
+The original-file digest covers container bytes and the PCM verification
+covers decoded samples. A metadata edit may change the file digest while
+leaving the PCM digest unchanged.
 
 To compare recordings while requiring both files to use the same lossless
 codec, use `samery-audio compare first.flac second.flac --require-same-codec --json`.
