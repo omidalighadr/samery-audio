@@ -327,3 +327,10 @@ CI checks formatting and types, builds both a source distribution and a wheel, a
 
 - [FFmpeg hash muxer](https://ffmpeg.org/ffmpeg-formats.html#hash)
 - [Python packaging guide](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/)
+
+### Record the original file bytes
+
+On current source, `samery-audio digest local-file.flac` prints a
+SHA-256 of the entire file without decoding it. Add `--json` for the
+`file_sha256` field. This checksum changes if a tag or container
+changes; a PCM checksum describes decoded audio samples instead.

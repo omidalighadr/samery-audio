@@ -1057,6 +1057,19 @@ class ProcessErrorTests(unittest.TestCase):
                 file_sha256(Path(directory))
             self.assertEqual(error.exception.code, "not_a_file")
 
+    def test_digest_cli_returns_an_unambiguous_original_file_checksum(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.bin"
+            source.write_bytes(b"example")
+            expected = hashlib.sha256(b"example").hexdigest()
+            for flags in ([], ["--json"]):
+                with self.subTest(flags=flags), contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(cli_main(["digest", str(source), *flags]), 0)
+                self.assertEqual(
+                    json.loads(out.getvalue()) if flags else out.getvalue().strip(),
+                    {"file_sha256": expected} if flags else expected,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

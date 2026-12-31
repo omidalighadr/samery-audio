@@ -13,6 +13,7 @@ from . import (
     VerificationError,
     __version__,
     compare,
+    file_sha256,
     probe,
     verify,
 )
@@ -35,6 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=f"samery-audio {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    digest_command = commands.add_parser("digest", help="Hash the exact bytes of a local file")
+    digest_command.add_argument("source", type=Path)
+    digest_command.add_argument("--json", action="store_true", help="Print a JSON digest report")
     inspect = commands.add_parser("inspect", help="Read audio stream properties")
     inspect.add_argument("source", type=Path)
     verification = commands.add_parser("verify", help="Fully decode one file without a reference")
@@ -115,6 +119,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     result: AudioInfo | Verification | Comparison
     try:
+        if args.command == "digest":
+            checksum = file_sha256(args.source)
+            print(json.dumps({"file_sha256": checksum}) if args.json else checksum)
+            return 0
         if args.command == "inspect":
             result = probe(args.source, ffprobe=args.ffprobe, timeout=args.timeout)
             code = 0
