@@ -1,5 +1,7 @@
 # Samery Audio
 
+[![Audio library tests](https://github.com/omidalighadr/samery-audio/actions/workflows/tests.yml/badge.svg)](https://github.com/omidalighadr/samery-audio/actions/workflows/tests.yml)
+
 Inspect local lossless audio, verify that one file can be fully decoded, and check whether a conversion preserved its decoded samples and format properties. Available as a typed Python API and a command-line tool. Extracted from Samery's PCM verification tool.
 
 For example, compare an ALAC source with a FLAC conversion before delivering it. The result describes decoded audio equivalence; it does not certify the recording's origin or detect every earlier lossy conversion.
@@ -67,6 +69,7 @@ Choose a command based on the question you need answered:
 | `inspect` | Read the first audio stream's metadata | No |
 | `verify` | Fully decode the first audio stream; reject an empty stream or decoder-reported errors | No |
 | `compare` | Decode both files and compare format properties and audio sample hashes | Yes |
+| `digest` | Hash or check original file bytes without decoding | No |
 
 `inspect` does **not** decode the whole file or establish that it contains playable samples. `verify` and `compare` reject an empty decoded stream. None of these commands establishes a recording's original provenance or checks completeness against an external download manifest.
 
@@ -80,125 +83,46 @@ Use `compare --verbose` to see both stream formats and PCM checksums in the text
 
 `--json` prints successful reports and verification errors to stdout. Human-readable verification errors go to stderr. Argument-parsing errors use argparse's ordinary stderr output.
 
-### Check format properties on one file
-
-The current source on `main` can verify an expected sample rate, channel count
-and bit depth together:
+### Format and integrity checks
 
 ```sh
-samery-audio verify export.flac --expect-sample-rate 48000 --expect-channels 2 --expect-bit-depth 24 --json
-```
-
-The CLI returns code 2 with the specific mismatch, such as
-`channel_count_mismatch` or `bit_depth_mismatch`. The library exposes the same
-checks through `expected_channels` and `expected_bit_depth` on `verify()`. Use
-`--expect-layout stereo` to verify the channel arrangement as well. The
-corresponding Python keyword is `expected_channel_layout`. Use the layout
-reported by `inspect` as the expected value for an export.
-
-### Check an export before deleting its source
-
-Run `compare` while the source and export are both available. Keep the two
-files stable while the decoder is running. Use the JSON result to record the
-matching stream properties and decoded PCM digest for future reference.
-A changed tag or container name can coexist with matching decoded samples.
-
-### Inspect a candidate when you only need metadata
-
-Use `samery-audio inspect candidate.flac --json` to check the first audio
-stream's declared sample rate, channels and depth. Use `verify` to check
-that it decodes completely and contains samples. Inspecting metadata can
-help explain a format mismatch before repeating a lengthy comparison.
-
-### Choose the intended stream before comparing
-
-If a container has multiple audio streams, the first is used. Select the
-intended stream in your source application and export it as a separate
-lossless audio file before comparing, for example when a container has both
-a main mix and a commentary track.
-
-### Interpret a PCM digest mismatch
-
-First check that the sample rates, channel order and bit depths agree.
-If the formats agree but decoded PCM differs, check for processing such
-as volume normalization, clipping, fading, trimming, or a lossy conversion
-in the export workflow. The comparison reports differences in the resulting
-audio and format properties.
-
-### Use distinct exit codes in a batch check
-
-After a comparison, exit 0 means the audio matches, exit 1 means a successful
-comparison found differences, and exit 2 means verification could not complete.
-Track failures separately from mismatches in a batch report. For example, a
-missing decoder needs a different follow-up from a changed channel layout.
-
-### Verify the codec in a shell script
-
-The source on `main` supports `--expect-codec` with `verify`. The expected
-name is compared with the codec reported by `inspect`, independent of case.
-The equivalent Python keyword is `expected_codec`.
-
-```sh
+samery-audio verify export.flac --expect-sample-rate 48000 --expect-channels 2 --expect-bit-depth 24 --expect-layout stereo --json
 samery-audio verify export.flac --expect-codec flac --quiet
+samery-audio compare first.flac second.flac --require-same-codec --json
 ```
 
-`--quiet` works with verification and comparison. It keeps their exit codes
-and sends operational errors to standard error. Use `--json` when you need
-the result fields.
+The expected format flags check metadata and decoded samples. The corresponding Python keywords are `expected_sample_rate`, `expected_channels`, `expected_bit_depth`, `expected_channel_layout` and `expected_codec` on `verify()`. Ordinary comparison permits lossless codec conversion. `--quiet` preserves verification exit codes and sends operational errors to stderr.
 
-### Save and reuse a PCM checksum
+### Archive verification
 
-Record the `pcm_sha256` value from a successful JSON verification alongside
-the file's sample rate, bit depth, and channel layout.
+Record the PCM digest and stream properties from a successful JSON verification, then check an archived copy:
 
 ```sh
 samery-audio verify source.flac --json
-samery-audio verify archived.flac --expect-pcm-sha256 "$recorded_pcm_sha256" --json
+samery-audio verify archived.flac --expect-pcm-sha256 "$PCM_SHA256" --json
 ```
 
-Set `recorded_pcm_sha256` to the recorded 64-character value before running the
-second command. The digest covers decoded samples. Add `--expect-sample-rate`
-and `--expect-layout` when you also need to enforce those properties.
-
-### Select an FFmpeg installation explicitly
-
-Use executable paths when a shell, scheduler, or editor resolves a different
-FFmpeg installation from the one you tested.
-
-```sh
-samery-audio verify export.flac --ffprobe /opt/homebrew/bin/ffprobe --ffmpeg /opt/homebrew/bin/ffmpeg
-```
-
-The example paths are from Homebrew on Apple Silicon. Use the paths on the
-machine that runs the command.
-
-### Verify an exact archived file and its audio samples
-
-On `main`, record a PCM checksum in a text file and pass it directly when
-verifying a later copy. The file should contain the 64 hexadecimal
-characters of the PCM digest, optionally followed by a newline:
+The recorded digest may also be stored in a UTF-8/ASCII text file containing 64 hexadecimal characters, optionally followed by a newline:
 
 ```sh
 samery-audio verify archived.flac --expect-pcm-sha256-file pcm.sha256 --expect-codec flac
 ```
 
-If the archive also records the original file size and SHA-256, check them
-at the same time with `--expect-file-size BYTES` and
-`--expect-file-sha256 HEX`. On `main`, `--expect-file-sha256-file PATH`
-accepts a saved original-file digest containing 64 hexadecimal characters,
-just like the PCM digest file. Both checks can be run together:
+For exact file-byte integrity, record a separate receipt using the current source:
 
 ```sh
-samery-audio verify archived.flac --expect-file-sha256-file archive.sha256 --expect-pcm-sha256-file pcm.sha256
+samery-audio digest archive.flac > archive.sha256
+samery-audio verify archive.flac --expect-file-sha256-file archive.sha256 --expect-pcm-sha256-file pcm.sha256 --json
 ```
 
-The original-file digest covers container bytes and the PCM verification
-covers decoded samples. A metadata edit may change the file digest while
-leaving the PCM digest unchanged.
+The original-file digest covers container bytes; the PCM digest covers decoded samples. Use `digest --json` to obtain the `file_sha256` field or `digest --expect "$FILE_SHA256" --json` to check a checksum without decoding. The `verify` command also accepts `--expect-file-size BYTES` and `--expect-file-sha256 HEX`.
 
-To compare recordings while requiring both files to use the same lossless
-codec, use `samery-audio compare first.flac second.flac --require-same-codec --json`.
-Ordinary comparison still permits lossless codec conversion.
+### Diagnose a comparison
+
+- Use `inspect` to identify format differences before repeating a lengthy comparison.
+- Select the intended audio stream in the source application when the container holds multiple streams.
+- Keep source and candidate stable while verification runs. When decoded samples differ despite matching formats, check for normalization, clipping, fades, trimming, or a lossy conversion.
+- Treat a successful mismatch (exit 1) separately from an operational failure (exit 2) in batch checks.
 
 ## Python API
 
@@ -255,6 +179,23 @@ A successful `verify --json` report has this structure (the digest is abbreviate
 }
 ```
 
+### Inspect a file checksum without FFmpeg
+
+The Python API can verify byte integrity in a process that has no FFmpeg
+installation, using only the standard library:
+
+```python
+from samery_audio import file_sha256
+
+actual = file_sha256("archive.flac")
+print(actual)
+```
+
+This function reads a regular file in chunks and raises a
+`VerificationError` on access failure or if the file changes while
+being hashed. Use the full audio verification API when decoded sound
+properties must also be checked.
+
 ## Error handling
 
 All expected file, subprocess and verification failures raise `VerificationError`. Use `error.code`, rather than parsing the English message. `operation` is `probe`, `decode`, or `None`; `returncode` is set when a subprocess returns a failure status.
@@ -274,6 +215,8 @@ All expected file, subprocess and verification failures raise `VerificationError
 | `invalid_expected_channel_layout` | Supply a layout name such as `stereo` |
 | `channel_layout_mismatch` | Compare the expected layout with the layout reported by `inspect` |
 | `pcm_digest_mismatch` | Verify the expected digest and check whether the audio samples have changed |
+| `file_digest_mismatch`, `file_size_mismatch` | Check whether the original file bytes changed |
+| `invalid_expected_file_digest`, `digest_file_error` | Check the expected hexadecimal digest or its readable text receipt |
 
 Example JSON error:
 
@@ -327,45 +270,3 @@ CI checks formatting and types, builds both a source distribution and a wheel, a
 
 - [FFmpeg hash muxer](https://ffmpeg.org/ffmpeg-formats.html#hash)
 - [Python packaging guide](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/)
-
-### Record the original file bytes
-
-On current source, `samery-audio digest local-file.flac` prints a
-SHA-256 of the entire file without decoding it. Add `--json` for the
-`file_sha256` field. This checksum changes if a tag or container
-changes; a PCM checksum describes decoded audio samples instead.
-
-To check a saved byte checksum, use
-`samery-audio digest local-file.flac --expect "$FILE_SHA256" --json`.
-A successful check confirms the file bytes match the expected digest.
-Use `verify` to check the audio stream as well.
-
-### Create and reuse a portable file receipt
-
-For a local file you own, save the original-byte digest to a small
-text receipt next to the file, then use that receipt to verify the archive:
-
-```sh
-samery-audio digest archive.flac > archive.sha256
-samery-audio verify archive.flac --expect-file-sha256-file archive.sha256 --json
-```
-
-The verification command checks the complete original bytes and decodes
-the audio. Keep the receipt with the archive so it can be checked later.
-
-### Inspect a file checksum without FFmpeg
-
-The Python API can verify byte integrity in a process that has no FFmpeg
-installation, using only the standard library:
-
-```python
-from samery_audio import file_sha256
-
-actual = file_sha256("archive.flac")
-print(actual)
-```
-
-This function reads a regular file in chunks and raises a
-`VerificationError` on access failure or if the file changes while
-being hashed. Use the full audio verification API when decoded sound
-properties must also be checked.
