@@ -168,17 +168,23 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "quiet", False):
         return code
     report = asdict(result)
+    separator = " · "
+    if sys.stdout.encoding:
+        try:
+            separator.encode(sys.stdout.encoding)
+        except UnicodeEncodeError:
+            separator = " | "
     if args.json:
         print(json.dumps(report, indent=2))
     elif isinstance(result, AudioInfo):
         print(
-            f"{result.codec.upper()} · {result.bit_depth}-bit · {result.sample_rate} Hz · {result.channels} channel(s)"
+            f"{result.codec.upper()}{separator}{result.bit_depth}-bit{separator}{result.sample_rate} Hz{separator}{result.channels} channel(s)"
         )
     elif isinstance(result, Verification):
         print("PASS: first audio stream decoded successfully and contains samples.")
         info = result.audio
         print(
-            f"{info.codec.upper()} · {info.bit_depth}-bit · {info.sample_rate} Hz · {info.channel_layout}"
+            f"{info.codec.upper()}{separator}{info.bit_depth}-bit{separator}{info.sample_rate} Hz{separator}{info.channel_layout}"
         )
         print(f"PCM SHA-256: {result.pcm_sha256}")
     else:
@@ -193,8 +199,8 @@ def main(argv: list[str] | None = None) -> int:
                 ("Candidate", result.candidate, result.candidate_sha256),
             ):
                 print(
-                    f"{label}: {info.sample_rate} Hz · {info.bit_depth}-bit · "
-                    f"{info.channel_layout} · {info.codec.upper()}"
+                    f"{label}: {info.sample_rate} Hz{separator}{info.bit_depth}-bit{separator}"
+                    f"{info.channel_layout}{separator}{info.codec.upper()}"
                 )
                 print(f"{label} PCM SHA-256: {digest}")
     return code

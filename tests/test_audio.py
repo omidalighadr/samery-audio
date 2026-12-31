@@ -1035,6 +1035,14 @@ class ProcessErrorTests(unittest.TestCase):
         self.assertEqual(error.exception.code, "invalid_timeout")
         self.assertEqual(error.exception.operation, "probe")
 
+    def test_human_report_supports_an_ascii_output_stream(self):
+        raw = io.BytesIO()
+        output = io.TextIOWrapper(raw, encoding="ascii", write_through=True)
+        info = pcm_verify.AudioInfo("flac", 44100, 2, 16, "stereo")
+        with patch("samery_audio.cli.probe", return_value=info), contextlib.redirect_stdout(output):
+            self.assertEqual(cli_main(["inspect", "fixture.flac"]), 0)
+        self.assertIn(b"FLAC | 16-bit | 44100 Hz", raw.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
