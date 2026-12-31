@@ -1070,6 +1070,22 @@ class ProcessErrorTests(unittest.TestCase):
                     {"file_sha256": expected} if flags else expected,
                 )
 
+    def test_digest_cli_can_check_an_expected_original_checksum(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.bin"
+            source.write_bytes(b"example")
+            expected = hashlib.sha256(b"example").hexdigest()
+            for value, code in (
+                (expected.upper(), None),
+                ("0" * 64, "file_digest_mismatch"),
+                ("invalid", "invalid_expected_file_digest"),
+            ):
+                with self.subTest(value=value), contextlib.redirect_stdout(io.StringIO()) as out:
+                    status = cli_main(["digest", str(source), "--expect", value, "--json"])
+                report = json.loads(out.getvalue())
+                self.assertEqual(status, 2 if code else 0)
+                self.assertEqual(report.get("code"), code)
+
 
 if __name__ == "__main__":
     unittest.main()

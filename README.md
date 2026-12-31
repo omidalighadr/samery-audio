@@ -334,3 +334,8 @@ On current source, `samery-audio digest local-file.flac` prints a
 SHA-256 of the entire file without decoding it. Add `--json` for the
 `file_sha256` field. This checksum changes if a tag or container
 changes; a PCM checksum describes decoded audio samples instead.
+
+To check a saved byte checksum, use
+`samery-audio digest local-file.flac --expect "$FILE_SHA256" --json`.
+A successful check confirms the file bytes match the expected digest.
+Use `verify` to check the audio stream as well.

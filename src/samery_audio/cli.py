@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -39,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     digest_command = commands.add_parser("digest", help="Hash the exact bytes of a local file")
     digest_command.add_argument("source", type=Path)
     digest_command.add_argument("--json", action="store_true", help="Print a JSON digest report")
+    digest_command.add_argument("--expect", metavar="HEX", help="Require a matching file checksum")
     inspect = commands.add_parser("inspect", help="Read audio stream properties")
     inspect.add_argument("source", type=Path)
     verification = commands.add_parser("verify", help="Fully decode one file without a reference")
@@ -120,7 +122,15 @@ def main(argv: list[str] | None = None) -> int:
     result: AudioInfo | Verification | Comparison
     try:
         if args.command == "digest":
+            if args.expect is not None and not re.fullmatch(r"[a-fA-F0-9]{64}", args.expect):
+                raise VerificationError(
+                    "Expected 64 hexadecimal characters.", code="invalid_expected_file_digest"
+                )
             checksum = file_sha256(args.source)
+            if args.expect is not None and checksum != args.expect.lower():
+                raise VerificationError(
+                    "File bytes do not match the expected SHA-256.", code="file_digest_mismatch"
+                )
             print(json.dumps({"file_sha256": checksum}) if args.json else checksum)
             return 0
         if args.command == "inspect":
