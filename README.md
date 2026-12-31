@@ -352,3 +352,20 @@ samery-audio verify archive.flac --expect-file-sha256-file archive.sha256 --json
 
 The verification command checks the complete original bytes and decodes
 the audio. Keep the receipt with the archive so it can be checked later.
+
+### Inspect a file checksum without FFmpeg
+
+The Python API can verify byte integrity in a process that has no FFmpeg
+installation, using only the standard library:
+
+```python
+from samery_audio import file_sha256
+
+actual = file_sha256("archive.flac")
+print(actual)
+```
+
+This function reads a regular file in chunks and raises a
+`VerificationError` on access failure or if the file changes while
+being hashed. Use the full audio verification API when decoded sound
+properties must also be checked.
