@@ -1043,6 +1043,20 @@ class ProcessErrorTests(unittest.TestCase):
             self.assertEqual(cli_main(["inspect", "fixture.flac"]), 0)
         self.assertIn(b"FLAC | 16-bit | 44100 Hz", raw.getvalue())
 
+    def test_file_sha256_hashes_original_bytes_without_a_decoder(self):
+        from samery_audio import file_sha256
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.bin"
+            source.write_bytes(b"\x00" + bytes(range(256)))
+            expected = hashlib.sha256(source.read_bytes()).hexdigest()
+            with patch.object(pcm_verify, "_run") as run:
+                self.assertEqual(file_sha256(source), expected)
+                run.assert_not_called()
+            with self.assertRaises(pcm_verify.VerificationError) as error:
+                file_sha256(Path(directory))
+            self.assertEqual(error.exception.code, "not_a_file")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -285,6 +285,24 @@ def _fingerprint(path: Path) -> tuple[int, int, int, int, int]:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def file_sha256(path: str | Path) -> str:
+    """Hash the original bytes of a stable regular local file."""
+    path = _local_file(path)
+    initial = _fingerprint(path)
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as source:
+            for block in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(block)
+    except OSError as exc:
+        raise VerificationError(
+            "Could not read the file for hashing.", code="file_access_error"
+        ) from exc
+    if initial != _fingerprint(path):
+        raise VerificationError("The input changed while hashing.", code="input_changed")
+    return digest.hexdigest()
+
+
 def verify(
     path: str | Path,
     *,
@@ -374,18 +392,10 @@ def verify(
             code="file_size_mismatch",
         )
     if expected_file_sha256 is not None:
-        file_digest = hashlib.sha256()
-        try:
-            with path.open("rb") as source:
-                for block in iter(lambda: source.read(1024 * 1024), b""):
-                    file_digest.update(block)
-        except OSError as exc:
-            raise VerificationError(
-                "Could not read the file for hashing.", code="file_access_error"
-            ) from exc
+        digest = file_sha256(path)
         if initial != _fingerprint(path):
             raise VerificationError("The input changed while hashing.", code="input_changed")
-        if file_digest.hexdigest() != expected_file_sha256.lower():
+        if digest != expected_file_sha256.lower():
             raise VerificationError(
                 "File bytes do not match the expected SHA-256.", code="file_digest_mismatch"
             )
