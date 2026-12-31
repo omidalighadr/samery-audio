@@ -339,3 +339,16 @@ To check a saved byte checksum, use
 `samery-audio digest local-file.flac --expect "$FILE_SHA256" --json`.
 A successful check confirms the file bytes match the expected digest.
 Use `verify` to check the audio stream as well.
+
+### Create and reuse a portable file receipt
+
+For a local file you own, save the original-byte digest to a small
+text receipt next to the file, then use that receipt to verify the archive:
+
+```sh
+samery-audio digest archive.flac > archive.sha256
+samery-audio verify archive.flac --expect-file-sha256-file archive.sha256 --json
+```
+
+The verification command checks the complete original bytes and decodes
+the audio. Keep the receipt with the archive so it can be checked later.
