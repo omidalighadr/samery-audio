@@ -1028,6 +1028,13 @@ class ProcessErrorTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 0)
         self.assertEqual(output.getvalue().strip(), f"samery-audio {__version__}")
 
+    def test_platform_timeout_overflow_is_normalized(self):
+        with patch("subprocess.run", side_effect=OverflowError("platform limit")):
+            with self.assertRaises(pcm_verify.VerificationError) as error:
+                pcm_verify._run(["ffprobe"], 1e100, operation="probe")
+        self.assertEqual(error.exception.code, "invalid_timeout")
+        self.assertEqual(error.exception.operation, "probe")
+
 
 if __name__ == "__main__":
     unittest.main()

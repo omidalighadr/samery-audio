@@ -107,6 +107,10 @@ def _run(command: list[str], timeout: float, *, operation: str = "decode") -> st
             code="timeout",
             operation=operation,
         ) from exc
+    except OverflowError as exc:
+        raise VerificationError(
+            "Timeout exceeds the platform limit.", code="invalid_timeout", operation=operation
+        ) from exc
     except (OSError, ValueError) as exc:
         raise VerificationError(
             f"{tool} could not start. Check the executable path and permissions.",
