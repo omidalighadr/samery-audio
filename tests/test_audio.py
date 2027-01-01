@@ -1069,6 +1069,27 @@ class ProcessErrorTests(unittest.TestCase):
                         pcm_verify.file_sha256(source)
             self.assertEqual(error.exception.code, "input_changed")
 
+    def test_file_digest_allows_platform_specific_ctime_representation(self):
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.bin"
+            source.write_bytes(b"fixture")
+            initial = source.stat()
+            handle_info = SimpleNamespace(
+                st_dev=initial.st_dev,
+                st_ino=initial.st_ino,
+                st_size=initial.st_size,
+                st_mtime_ns=initial.st_mtime_ns,
+                st_ctime_ns=initial.st_ctime_ns + 100,
+            )
+            # Path and handle may represent ctime differently while each
+            # stays stable during the operation.
+            with patch.object(pcm_verify.os, "fstat", return_value=handle_info):
+                self.assertEqual(
+                    pcm_verify.file_sha256(source), hashlib.sha256(b"fixture").hexdigest()
+                )
+
     def test_digest_cli_returns_an_unambiguous_original_file_checksum(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "fixture.bin"

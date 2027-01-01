@@ -299,11 +299,15 @@ def file_sha256(path: str | Path) -> str:
         with path.open("rb") as source:
             # Check the descriptor itself: a path can be replaced between stat
             # and open, including by a file with the same length.
-            if _stat_fingerprint(os.fstat(source.fileno())) != initial:
+            opened = _stat_fingerprint(os.fstat(source.fileno()))
+            # Windows can report different ctime values for stat and fstat.
+            # Compare identity, size and mtime across the two sources, then
+            # compare each complete fingerprint with its own later snapshot.
+            if opened[:4] != initial[:4]:
                 raise VerificationError("The input changed while opening.", code="input_changed")
             for block in iter(lambda: source.read(1024 * 1024), b""):
                 digest.update(block)
-            if _stat_fingerprint(os.fstat(source.fileno())) != initial:
+            if _stat_fingerprint(os.fstat(source.fileno())) != opened:
                 raise VerificationError("The input changed while hashing.", code="input_changed")
     except OSError as exc:
         raise VerificationError(
