@@ -1140,6 +1140,24 @@ class ProcessErrorTests(unittest.TestCase):
                 self.assertEqual(status, 2 if code else 0)
                 self.assertEqual(report.get("code"), code)
 
+    def test_digest_cli_reads_a_recorded_checksum_without_decoder(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.bin"
+            source.write_bytes(b"example")
+            receipt = Path(directory) / "checksum.txt"
+            receipt.write_text(hashlib.sha256(b"example").hexdigest() + "\n", encoding="ascii")
+            with patch.object(pcm_verify, "_run") as run, contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    cli_main(["digest", str(source), "--expect-file", str(receipt)]), 0
+                )
+                run.assert_not_called()
+            receipt.write_text("0" * 64, encoding="ascii")
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(
+                    cli_main(["digest", str(source), "--expect-file", str(receipt), "--json"]), 2
+                )
+            self.assertEqual(json.loads(out.getvalue())["code"], "file_digest_mismatch")
+
 
 if __name__ == "__main__":
     unittest.main()

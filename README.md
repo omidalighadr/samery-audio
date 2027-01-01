@@ -115,7 +115,7 @@ samery-audio digest archive.flac > archive.sha256
 samery-audio verify archive.flac --expect-file-sha256-file archive.sha256 --expect-pcm-sha256-file pcm.sha256 --json
 ```
 
-The original-file digest covers container bytes; the PCM digest covers decoded samples. Use `digest --json` to obtain the `file_sha256` field or `digest --expect "$FILE_SHA256" --json` to check a checksum without decoding. The `verify` command also accepts `--expect-file-size BYTES` and `--expect-file-sha256 HEX`.
+The original-file digest covers container bytes; the PCM digest covers decoded samples. Use `digest --json` to obtain the `file_sha256` field or `digest --expect "$FILE_SHA256" --json` to check a checksum without decoding. Use `digest --expect-file archive.sha256` to read a saved hexadecimal checksum directly. The `verify` command also accepts `--expect-file-size BYTES` and `--expect-file-sha256 HEX`.
 
 ### Diagnose a comparison
 
