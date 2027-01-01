@@ -1057,6 +1057,18 @@ class ProcessErrorTests(unittest.TestCase):
                 file_sha256(Path(directory))
             self.assertEqual(error.exception.code, "not_a_file")
 
+    def test_file_digest_validates_the_opened_file_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "expected.bin"
+            alternate = Path(directory) / "alternate.bin"
+            source.write_bytes(b"first")
+            alternate.write_bytes(b"other")
+            with alternate.open("rb") as replacement:
+                with patch.object(Path, "open", return_value=replacement):
+                    with self.assertRaises(pcm_verify.VerificationError) as error:
+                        pcm_verify.file_sha256(source)
+            self.assertEqual(error.exception.code, "input_changed")
+
     def test_digest_cli_returns_an_unambiguous_original_file_checksum(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "fixture.bin"

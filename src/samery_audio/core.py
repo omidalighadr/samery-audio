@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import stat
 import subprocess
@@ -282,6 +283,10 @@ def _fingerprint(path: Path) -> tuple[int, int, int, int, int]:
             "An input became inaccessible during verification. Retry with stable files.",
             code="file_access_error",
         ) from exc
+    return _stat_fingerprint(info)
+
+
+def _stat_fingerprint(info: os.stat_result) -> tuple[int, int, int, int, int]:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
@@ -292,8 +297,14 @@ def file_sha256(path: str | Path) -> str:
     digest = hashlib.sha256()
     try:
         with path.open("rb") as source:
+            # Check the descriptor itself: a path can be replaced between stat
+            # and open, including by a file with the same length.
+            if _stat_fingerprint(os.fstat(source.fileno())) != initial:
+                raise VerificationError("The input changed while opening.", code="input_changed")
             for block in iter(lambda: source.read(1024 * 1024), b""):
                 digest.update(block)
+            if _stat_fingerprint(os.fstat(source.fileno())) != initial:
+                raise VerificationError("The input changed while hashing.", code="input_changed")
     except OSError as exc:
         raise VerificationError(
             "Could not read the file for hashing.", code="file_access_error"
