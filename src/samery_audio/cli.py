@@ -2,7 +2,9 @@
 
 import argparse
 import json
+import os
 import re
+import stat
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -18,6 +20,7 @@ from . import (
     probe,
     verify,
 )
+from .core import _open_nonblocking
 
 
 def read_digest_file(path: Path | None, inline: str | None, label: str) -> str | None:
@@ -26,7 +29,10 @@ def read_digest_file(path: Path | None, inline: str | None, label: str) -> str |
     try:
         if not path.is_file():
             raise OSError("Expected a regular digest file")
-        return path.read_text(encoding="ascii").strip()
+        with open(path, encoding="ascii", opener=_open_nonblocking) as source:
+            if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                raise OSError("Expected a regular digest file")
+            return source.read().strip()
     except (OSError, UnicodeError, ValueError) as exc:
         raise VerificationError(
             f"Could not read the expected {label} digest file.", code="digest_file_error"

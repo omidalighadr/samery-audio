@@ -290,7 +290,7 @@ def _stat_fingerprint(info: os.stat_result) -> tuple[int, int, int, int, int]:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-def _open_for_hash(path: str, flags: int) -> int:
+def _open_nonblocking(path: str, flags: int) -> int:
     # On POSIX, a regular path can be replaced by a FIFO after the initial stat.
     # Open without waiting for a writer, then validate the actual descriptor.
     return os.open(path, flags | getattr(os, "O_NONBLOCK", 0))
@@ -302,7 +302,7 @@ def file_sha256(path: str | Path) -> str:
     initial = _fingerprint(path)
     digest = hashlib.sha256()
     try:
-        with open(path, "rb", opener=_open_for_hash) as source:
+        with open(path, "rb", opener=_open_nonblocking) as source:
             # Check the descriptor itself: a path can be replaced between stat
             # and open, including by a file with the same length.
             handle_info = os.fstat(source.fileno())

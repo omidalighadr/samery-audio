@@ -1174,6 +1174,32 @@ class ProcessErrorTests(unittest.TestCase):
                     self.assertEqual(out.getvalue(), "")
                     self.assertEqual(bool(errors.getvalue()), code != 0)
 
+    @unittest.skipUnless(
+        hasattr(os, "mkfifo") and hasattr(os, "O_NONBLOCK"), "POSIX FIFOs required"
+    )
+    def test_digest_receipt_rejects_fifo_substituted_during_open(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.bin"
+            source.write_bytes(b"example")
+            receipt = Path(directory) / "receipt.txt"
+            receipt.write_text("0" * 64, encoding="ascii")
+            original_open = os.open
+
+            def substitute(path, flags):
+                self.assertTrue(flags & os.O_NONBLOCK)
+                receipt.unlink()
+                os.mkfifo(receipt)
+                return original_open(path, flags)
+
+            with (
+                patch.object(pcm_verify.os, "open", side_effect=substitute),
+                contextlib.redirect_stdout(io.StringIO()) as out,
+            ):
+                self.assertEqual(
+                    cli_main(["digest", str(source), "--expect-file", str(receipt), "--json"]), 2
+                )
+            self.assertEqual(json.loads(out.getvalue())["code"], "digest_file_error")
+
 
 if __name__ == "__main__":
     unittest.main()
