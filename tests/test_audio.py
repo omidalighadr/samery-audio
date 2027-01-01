@@ -1158,6 +1158,22 @@ class ProcessErrorTests(unittest.TestCase):
                 )
             self.assertEqual(json.loads(out.getvalue())["code"], "file_digest_mismatch")
 
+    def test_quiet_digest_preserves_validation_status_without_printing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.bin"
+            source.write_bytes(b"example")
+            for expected, code in ((hashlib.sha256(b"example").hexdigest(), 0), ("0" * 64, 2)):
+                with (
+                    self.subTest(expected=expected),
+                    contextlib.redirect_stdout(io.StringIO()) as out,
+                    contextlib.redirect_stderr(io.StringIO()) as errors,
+                ):
+                    self.assertEqual(
+                        cli_main(["digest", str(source), "--quiet", "--expect", expected]), code
+                    )
+                    self.assertEqual(out.getvalue(), "")
+                    self.assertEqual(bool(errors.getvalue()), code != 0)
+
 
 if __name__ == "__main__":
     unittest.main()

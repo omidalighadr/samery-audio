@@ -39,7 +39,11 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     digest_command = commands.add_parser("digest", help="Hash the exact bytes of a local file")
     digest_command.add_argument("source", type=Path)
-    digest_command.add_argument("--json", action="store_true", help="Print a JSON digest report")
+    digest_display = digest_command.add_mutually_exclusive_group()
+    digest_display.add_argument("--json", action="store_true", help="Print a JSON digest report")
+    digest_display.add_argument(
+        "--quiet", action="store_true", help="Report the result via the exit code"
+    )
     expected_digest = digest_command.add_mutually_exclusive_group()
     expected_digest.add_argument("--expect", metavar="HEX", help="Require a matching file checksum")
     expected_digest.add_argument(
@@ -136,7 +140,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise VerificationError(
                     "File bytes do not match the expected SHA-256.", code="file_digest_mismatch"
                 )
-            print(json.dumps({"file_sha256": checksum}) if args.json else checksum)
+            if not args.quiet:
+                print(json.dumps({"file_sha256": checksum}) if args.json else checksum)
             return 0
         if args.command == "inspect":
             result = probe(args.source, ffprobe=args.ffprobe, timeout=args.timeout)
