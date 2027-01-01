@@ -1064,9 +1064,29 @@ class ProcessErrorTests(unittest.TestCase):
             source.write_bytes(b"first")
             alternate.write_bytes(b"other")
             with alternate.open("rb") as replacement:
-                with patch.object(Path, "open", return_value=replacement):
+                with patch("builtins.open", return_value=replacement):
                     with self.assertRaises(pcm_verify.VerificationError) as error:
                         pcm_verify.file_sha256(source)
+            self.assertEqual(error.exception.code, "input_changed")
+
+    @unittest.skipUnless(
+        hasattr(os, "mkfifo") and hasattr(os, "O_NONBLOCK"), "POSIX FIFOs required"
+    )
+    def test_file_digest_rejects_fifo_substituted_at_open(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "fixture.bin"
+            source.write_bytes(b"fixture")
+            original_open = os.open
+
+            def replace_with_fifo(path, flags):
+                self.assertTrue(flags & os.O_NONBLOCK)
+                source.unlink()
+                os.mkfifo(source)
+                return original_open(path, flags)
+
+            with patch.object(pcm_verify.os, "open", side_effect=replace_with_fifo):
+                with self.assertRaises(pcm_verify.VerificationError) as error:
+                    pcm_verify.file_sha256(source)
             self.assertEqual(error.exception.code, "input_changed")
 
     def test_file_digest_allows_platform_specific_ctime_representation(self):
@@ -1077,6 +1097,7 @@ class ProcessErrorTests(unittest.TestCase):
             source.write_bytes(b"fixture")
             initial = source.stat()
             handle_info = SimpleNamespace(
+                st_mode=initial.st_mode,
                 st_dev=initial.st_dev,
                 st_ino=initial.st_ino,
                 st_size=initial.st_size,

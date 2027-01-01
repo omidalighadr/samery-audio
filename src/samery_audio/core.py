@@ -290,16 +290,25 @@ def _stat_fingerprint(info: os.stat_result) -> tuple[int, int, int, int, int]:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def _open_for_hash(path: str, flags: int) -> int:
+    # On POSIX, a regular path can be replaced by a FIFO after the initial stat.
+    # Open without waiting for a writer, then validate the actual descriptor.
+    return os.open(path, flags | getattr(os, "O_NONBLOCK", 0))
+
+
 def file_sha256(path: str | Path) -> str:
     """Hash the original bytes of a stable regular local file."""
     path = _local_file(path)
     initial = _fingerprint(path)
     digest = hashlib.sha256()
     try:
-        with path.open("rb") as source:
+        with open(path, "rb", opener=_open_for_hash) as source:
             # Check the descriptor itself: a path can be replaced between stat
             # and open, including by a file with the same length.
-            opened = _stat_fingerprint(os.fstat(source.fileno()))
+            handle_info = os.fstat(source.fileno())
+            if not stat.S_ISREG(handle_info.st_mode):
+                raise VerificationError("The input changed while opening.", code="input_changed")
+            opened = _stat_fingerprint(handle_info)
             # Windows can report different ctime values for stat and fstat.
             # Compare identity, size and mtime across the two sources, then
             # compare each complete fingerprint with its own later snapshot.
